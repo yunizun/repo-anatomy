@@ -1,0 +1,13 @@
+{
+  "name": "repo-anatomy",
+  "displayName": "RepoAnatomy",
+  "version": "0.0.1",
+  "homepage": "https://git.yunizun.org/yunizun/repo-anatomy",
+  "repository": "https://git.yunizun.org/yunizun/repo-anatomy",
+  "description": "Dissects complex codebases into reader-calibrated, textbook-grade deep-dive guides backed by tree-sitter static analysis, multi-agent exploration, and blind persona audits.",
+  "suggestedPrompts": [
+    "Run /repo-anatomy on this repository to build a tailored deep-dive guide",
+    "Analyze /path/to/repo with RepoAnatomy starting from a zero-knowledge baseline",
+    "Re-edit an existing RepoAnatomy guide for a different reader profile with /repo-anatomy-reedit"
+  ]
+}

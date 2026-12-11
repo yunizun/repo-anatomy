@@ -1,0 +1,221 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version / tag (e.g. 0.0.1)"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark as prerelease"
+        required: false
+        type: boolean
+        default: false
+      draft:
+        description: "Mark as draft"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  GIT_DEFAULT_HASH: sha256
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-amd64
+            os: ubuntu-latest
+            goos: linux
+            goarch: amd64
+            ext: ""
+            archive: tar.gz
+            run_tests: true
+            cgo_flags: ""
+          - target: linux-arm64
+            os: ubuntu-24.04-arm
+            goos: linux
+            goarch: arm64
+            ext: ""
+            archive: tar.gz
+            run_tests: true
+            cgo_flags: ""
+          - target: darwin-arm64
+            os: macos-15
+            goos: darwin
+            goarch: arm64
+            ext: ""
+            archive: tar.gz
+            run_tests: true
+            cgo_flags: ""
+          - target: darwin-amd64
+            os: macos-15
+            goos: darwin
+            goarch: amd64
+            ext: ""
+            archive: tar.gz
+            run_tests: false
+            cgo_flags: "-arch x86_64"
+          - target: windows-amd64
+            os: windows-latest
+            goos: windows
+            goarch: amd64
+            ext: ".exe"
+            archive: zip
+            run_tests: true
+            cgo_flags: ""
+
+    steps:
+      - name: Validate release version
+        shell: bash
+        run: |
+          if [[ ! "${{ inputs.version }}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid version/tag: ${{ inputs.version }} (expected e.g. 0.0.1 or v0.0.1)" >&2
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run Go tests
+        if: matrix.run_tests
+        shell: bash
+        env:
+          CGO_ENABLED: "1"
+        run: |
+          if ! command -v gcc >/dev/null 2>&1 && [ -d /c/msys64/mingw64/bin ]; then
+            export PATH="/c/msys64/mingw64/bin:$PATH"
+          fi
+          go test ./...
+
+      - name: Build CLI binary
+        shell: bash
+        env:
+          CGO_ENABLED: "1"
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          CGO_CFLAGS: ${{ matrix.cgo_flags }}
+          CGO_LDFLAGS: ${{ matrix.cgo_flags }}
+        run: |
+          if ! command -v gcc >/dev/null 2>&1 && [ -d /c/msys64/mingw64/bin ]; then
+            export PATH="/c/msys64/mingw64/bin:$PATH"
+          fi
+          mkdir -p dist/repo-anatomy/bin
+          go build -trimpath -ldflags="-s -w" -o "dist/repo-anatomy/bin/repo-anatomy-cli${{ matrix.ext }}" ./cmd/repo-anatomy-cli
+          if command -v file >/dev/null 2>&1; then
+            file "dist/repo-anatomy/bin/repo-anatomy-cli${{ matrix.ext }}"
+          fi
+
+      - name: Package Antigravity plugin bundle
+        shell: bash
+        run: |
+          TAG="${{ inputs.version }}"
+          SEMVER="${TAG#v}"
+          OUT_NAME="repo-anatomy-${TAG}-${{ matrix.target }}"
+          cp plugin.json LICENSE README.md dist/repo-anatomy/
+          sed -i.bak "s/\"version\": \"[^\"]*\"/\"version\": \"${SEMVER}\"/" dist/repo-anatomy/plugin.json && rm -f dist/repo-anatomy/plugin.json.bak
+          cp -r agents skills dist/repo-anatomy/
+          mkdir -p artifacts
+          if [ "${{ matrix.archive }}" = "tar.gz" ]; then
+            tar -czf "artifacts/${OUT_NAME}.tar.gz" -C dist repo-anatomy
+          else
+            (cd dist && 7z a -tzip "../artifacts/${OUT_NAME}.zip" repo-anatomy)
+          fi
+          ls -lh artifacts/
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-${{ matrix.target }}
+          path: artifacts/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        shell: bash
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.version }}"
+          FLAGS=(--repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" --title "${TAG}" --generate-notes)
+          if [ "${{ inputs.draft }}" = "true" ]; then
+            FLAGS+=(--draft)
+          fi
+          if [ "${{ inputs.prerelease }}" = "true" ]; then
+            FLAGS+=(--prerelease)
+          fi
+          gh release create "${TAG}" release-assets/* "${FLAGS[@]}"
+
+      - name: Mirror release to git.yunizun.org
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          YUNIZUN_GIT_TOKEN: ${{ secrets.YUNIZUN_GIT_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${YUNIZUN_GIT_TOKEN}" ]; then
+            echo "YUNIZUN_GIT_TOKEN is not configured; skipping git.yunizun.org release mirror."
+            exit 0
+          fi
+
+          TAG="${{ inputs.version }}"
+          API="https://git.yunizun.org/api/v1/repos/yunizun/repo-anatomy"
+          BODY=$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" --json body --jq '.body // ""' \
+            | sed -E \
+              -e 's|https://github\.com/yunizun/repo-anatomy/commits/|https://git.yunizun.org/yunizun/repo-anatomy/commits/tag/|g' \
+              -e 's|https://github\.com/yunizun/repo-anatomy|https://git.yunizun.org/yunizun/repo-anatomy|g')
+
+          PAYLOAD=$(jq -n \
+            --arg tag "${TAG}" \
+            --arg target "${GITHUB_SHA}" \
+            --arg name "${TAG}" \
+            --arg body "${BODY}" \
+            --argjson draft "${{ inputs.draft }}" \
+            --argjson prerelease "${{ inputs.prerelease }}" \
+            '{tag_name: $tag, target_commitish: $target, name: $name, body: $body, draft: $draft, prerelease: $prerelease}')
+
+          RESP=$(curl -fsSL -X POST "${API}/releases" \
+            -H "Authorization: token ${YUNIZUN_GIT_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d "${PAYLOAD}")
+          RELEASE_ID=$(echo "${RESP}" | jq -r '.id')
+          echo "Created git.yunizun.org release id=${RELEASE_ID} for tag=${TAG}"
+
+          for f in release-assets/*; do
+            fname=$(basename "${f}")
+            echo "Uploading ${fname} to git.yunizun.org..."
+            curl -fsSL -X POST "${API}/releases/${RELEASE_ID}/assets?name=${fname}" \
+              -H "Authorization: token ${YUNIZUN_GIT_TOKEN}" \
+              -F "attachment=@${f}" > /dev/null
+          done
