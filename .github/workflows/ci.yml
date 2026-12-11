@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  GIT_DEFAULT_HASH: sha256
+
+jobs:
+  test-and-build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux (amd64)
+            os: ubuntu-latest
+            goos: linux
+            goarch: amd64
+            ext: ""
+          - name: macOS (arm64)
+            os: macos-15
+            goos: darwin
+            goarch: arm64
+            ext: ""
+          - name: Windows (amd64)
+            os: windows-latest
+            goos: windows
+            goarch: amd64
+            ext: ".exe"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Verify C compiler & run Go tests
+        shell: bash
+        env:
+          CGO_ENABLED: "1"
+        run: |
+          if ! command -v gcc >/dev/null 2>&1 && [ -d /c/msys64/mingw64/bin ]; then
+            export PATH="/c/msys64/mingw64/bin:$PATH"
+          fi
+          cc --version 2>/dev/null || gcc --version
+          go test -v ./...
+
+      - name: Build CLI binary
+        shell: bash
+        env:
+          CGO_ENABLED: "1"
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          if ! command -v gcc >/dev/null 2>&1 && [ -d /c/msys64/mingw64/bin ]; then
+            export PATH="/c/msys64/mingw64/bin:$PATH"
+          fi
+          go build -trimpath -ldflags="-s -w" -o "bin/repo-anatomy-cli${{ matrix.ext }}" ./cmd/repo-anatomy-cli
+          "./bin/repo-anatomy-cli${{ matrix.ext }}" --help
+
+      - name: Verify Python workflow syntax
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import ast, pathlib
+          scripts = sorted(pathlib.Path("skills/repo-anatomy/scripts").glob("*.py"))
+          assert scripts, "no workflow scripts found"
+          for p in scripts:
+              compile(p.read_text(encoding="utf-8"), str(p), "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+              print(f"SYNTAX OK: {p}")
+          PY

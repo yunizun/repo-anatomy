@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>__BOOK_TITLE__</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --bg-elev: #161922;
+      --bg-code: #0c0e14;
+      --bg-hover: #1e2330;
+      --border: #262c3d;
+      --text: #e2e8f0;
+      --text-muted: #8b95ad;
+      --heading: #f8fafc;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --accent-strong: rgba(96, 165, 250, 0.28);
+      --hl-line: rgba(96, 165, 250, 0.16);
+      --hl-border: #60a5fa;
+      --quote-bg: rgba(96, 165, 250, 0.06);
+      --pill-bg: rgba(56, 189, 248, 0.11);
+      --pill-border: rgba(56, 189, 248, 0.32);
+      --pill-text: #7dd3fc;
+      --tok-kw: #c084fc;
+      --tok-str: #86efac;
+      --tok-com: #64748b;
+      --tok-num: #fbbf24;
+      --tok-type: #38bdf8;
+      --sidebar-w: 270px;
+      --code-w: 44%;
+      --topbar-h: 52px;
+    }
+
+    [data-theme="light"] {
+      --bg: #faf9f6;
+      --bg-elev: #f2f0ea;
+      --bg-code: #f5f5f7;
+      --bg-hover: #e8e5dc;
+      --border: #dcd8cd;
+      --text: #27272a;
+      --text-muted: #64748b;
+      --heading: #0f172a;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.09);
+      --accent-strong: rgba(37, 99, 235, 0.2);
+      --hl-line: rgba(37, 99, 235, 0.11);
+      --hl-border: #2563eb;
+      --quote-bg: rgba(37, 99, 235, 0.05);
+      --pill-bg: rgba(37, 99, 235, 0.08);
+      --pill-border: rgba(37, 99, 235, 0.28);
+      --pill-text: #1d4ed8;
+      --tok-kw: #7c3aed;
+      --tok-str: #15803d;
+      --tok-com: #94a3b8;
+      --tok-num: #b45309;
+      --tok-type: #0369a1;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Bar */
+    .topbar {
+      height: var(--topbar-h);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 14px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      position: relative; z-index: 20;
+    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand {
+      font-weight: 700; font-size: 14px; color: var(--heading);
+      display: flex; align-items: center; gap: 8px; white-space: nowrap;
+    }
+    .badge {
+      font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .icon-btn {
+      background: transparent; color: var(--text-muted);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 5px 10px; font-size: 12px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+    .icon-btn:hover { background: var(--bg-hover); color: var(--heading); }
+    .icon-btn.active {
+      background: var(--accent-soft); color: var(--accent); border-color: var(--pill-border);
+    }
+    .progress-bar {
+      position: absolute; left: 0; bottom: -1px; height: 2px;
+      background: var(--accent); width: 0%; transition: width 0.1s linear;
+    }
+
+    /* 3-Pane Shell */
+    .shell {
+      display: flex; height: calc(100vh - var(--topbar-h)); width: 100%; overflow: hidden;
+    }
+
+    /* Left TOC */
+    .toc-pane {
+      width: var(--sidebar-w); min-width: 220px; max-width: 360px;
+      background: var(--bg-elev); border-right: 1px solid var(--border);
+      overflow-y: auto; padding: 14px 10px 40px; flex-shrink: 0;
+    }
+    .toc-pane.collapsed { display: none; }
+    .toc-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--text-muted); padding: 4px 10px 10px;
+    }
+    .toc-link {
+      display: block; text-decoration: none; color: var(--text-muted);
+      font-size: 13px; line-height: 1.4; padding: 5px 10px; border-radius: 6px;
+      margin-bottom: 2px; border-left: 2px solid transparent;
+      transition: background 0.12s, color 0.12s;
+    }
+    .toc-link:hover { background: var(--bg-hover); color: var(--heading); }
+    .toc-link.lvl-1 { font-weight: 700; color: var(--heading); margin-top: 10px; }
+    .toc-link.lvl-2 { padding-left: 18px; font-size: 12.5px; }
+    .toc-link.lvl-3 { padding-left: 28px; font-size: 12px; opacity: 0.85; }
+    .toc-link.active {
+      background: var(--accent-soft); color: var(--accent); border-left-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Center Book Pane */
+    .book-pane {
+      flex: 1 1 auto; min-width: 340px; overflow-y: auto;
+      padding: 36px 44px 120px; scroll-behavior: smooth;
+    }
+    .book-inner { max-width: 74ch; margin: 0 auto; }
+
+    .chapter { margin-bottom: 64px; padding-bottom: 40px; border-bottom: 1px solid var(--border); }
+    .chapter:last-child { border-bottom: none; }
+
+    .book-inner h1 {
+      font-size: 28px; line-height: 1.3; color: var(--heading);
+      margin: 0 0 20px; padding-bottom: 12px; border-bottom: 2px solid var(--border);
+      letter-spacing: -0.02em;
+    }
+    .book-inner h2 {
+      font-size: 20px; line-height: 1.38; color: var(--heading);
+      margin: 38px 0 14px; letter-spacing: -0.015em;
+    }
+    .book-inner h3 {
+      font-size: 16.5px; line-height: 1.45; color: var(--heading);
+      margin: 26px 0 10px;
+    }
+    .book-inner p {
+      font-size: 15.5px; line-height: 1.82; margin: 0 0 16px; color: var(--text);
+      word-break: keep-all;
+    }
+    .book-inner ul, .book-inner ol {
+      margin: 0 0 18px; padding-left: 22px; line-height: 1.78; font-size: 15px;
+    }
+    .book-inner li { margin-bottom: 7px; }
+    .book-inner strong { color: var(--heading); font-weight: 650; }
+    .book-inner hr { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+
+    .book-inner blockquote {
+      margin: 18px 0; padding: 12px 16px;
+      background: var(--quote-bg); border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0; font-size: 14.2px;
+    }
+    .book-inner blockquote p:last-child { margin-bottom: 0; }
+
+    .book-inner code {
+      font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+      font-size: 0.87em; padding: 1.5px 5px; border-radius: 5px;
+      background: var(--bg-elev); border: 1px solid var(--border); color: var(--heading);
+    }
+    .book-inner pre {
+      background: var(--bg-code); border: 1px solid var(--border);
+      border-radius: 9px; padding: 14px 16px; overflow-x: auto; margin: 18px 0;
+    }
+    .book-inner pre code {
+      background: none; border: none; padding: 0; font-size: 13px; line-height: 1.6;
+    }
+
+    .book-inner table {
+      width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 13.8px;
+      display: block; overflow-x: auto;
+    }
+    .book-inner th, .book-inner td {
+      border: 1px solid var(--border); padding: 9px 12px; text-align: left; vertical-align: top;
+    }
+    .book-inner th { background: var(--bg-elev); color: var(--heading); font-weight: 600; }
+
+    /* Interactive Citation Pill */
+    .cite-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+      font-size: 12px; line-height: 1.3;
+      padding: 2px 7px; margin: 1px 2px; border-radius: 6px;
+      background: var(--pill-bg); color: var(--pill-text);
+      border: 1px solid var(--pill-border); cursor: pointer;
+      vertical-align: baseline; transition: all 0.14s ease;
+    }
+    .cite-pill:hover {
+      background: var(--accent-strong); transform: translateY(-0.5px);
+    }
+    .cite-pill.active {
+      background: var(--accent); color: #ffffff; border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .cite-dot {
+      width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.75;
+    }
+
+    /* Mermaid Container */
+    .mermaid-wrap {
+      background: var(--bg-elev); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px; margin: 20px 0;
+      overflow-x: auto; position: relative; cursor: zoom-in;
+    }
+    .mermaid-wrap svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+    .mermaid-hint {
+      position: absolute; top: 8px; right: 10px; font-size: 11px; color: var(--text-muted);
+      background: var(--bg); padding: 2px 7px; border-radius: 5px; border: 1px solid var(--border);
+      opacity: 0.75; pointer-events: none;
+    }
+
+    /* Resizer */
+    .splitter {
+      width: 5px; cursor: col-resize; background: transparent;
+      border-left: 1px solid var(--border); flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .splitter:hover, .splitter.dragging { background: var(--accent); }
+    .splitter.hidden { display: none; }
+
+    /* Right Live Code Viewer */
+    .code-pane {
+      width: var(--code-w); min-width: 300px; max-width: 68%;
+      background: var(--bg-code); display: flex; flex-direction: column;
+      flex-shrink: 0; overflow: hidden;
+    }
+    .code-pane.collapsed { display: none; }
+
+    .code-header {
+      padding: 8px 12px; background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .code-header-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .file-select {
+      flex: 1; min-width: 0;
+      background: var(--bg); color: var(--heading);
+      border: 1px solid var(--border); border-radius: 6px;
+      padding: 5px 8px; font-size: 12.5px;
+      font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+    .code-meta {
+      display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .code-body {
+      flex: 1; overflow: auto; padding: 10px 0 80px;
+      font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+      font-size: 12.6px; line-height: 1.62;
+    }
+    .code-empty {
+      padding: 48px 28px; text-align: center; color: var(--text-muted); font-size: 13.5px;
+      font-family: inherit; line-height: 1.7;
+    }
+    .code-line {
+      display: flex; padding: 0 14px 0 0; min-width: max-content;
+      border-left: 3px solid transparent;
+    }
+    .code-line.hl {
+      background: var(--hl-line); border-left-color: var(--hl-border);
+    }
+    .ln {
+      width: 52px; padding-right: 14px; text-align: right; user-select: none;
+      color: var(--text-muted); opacity: 0.65; flex-shrink: 0;
+    }
+    .code-line.hl .ln { color: var(--accent); opacity: 1; font-weight: 700; }
+    .lc { white-space: pre; color: var(--text); }
+
+    .tok-kw { color: var(--tok-kw); }
+    .tok-str { color: var(--tok-str); }
+    .tok-com { color: var(--tok-com); font-style: italic; }
+    .tok-num { color: var(--tok-num); }
+    .tok-type { color: var(--tok-type); }
+
+    /* Diagram Lightbox Modal */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 100;
+      background: rgba(0, 0, 0, 0.78); align-items: center; justify-content: center;
+      padding: 24px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-content {
+      background: var(--bg-elev); border: 1px solid var(--border);
+      border-radius: 12px; max-width: 94vw; max-height: 90vh;
+      overflow: auto; padding: 24px; position: relative;
+    }
+    .modal-content svg { max-width: none; min-width: 640px; height: auto; }
+    .modal-close {
+      position: sticky; top: 0; float: right; z-index: 2;
+      background: var(--bg); color: var(--heading); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px;
+    }
+
+    @media (max-width: 1024px) {
+      .toc-pane { position: fixed; top: var(--topbar-h); bottom: 0; left: 0; z-index: 30; }
+      .book-pane { padding: 24px 20px 100px; }
+      .code-pane { width: 46%; min-width: 260px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="icon-btn active" id="btn-toc" title="목차 열기/닫기">☰ 목차</button>
+      <div class="brand">
+        <span>RepoAnatomy</span>
+        <span class="badge">__REPO_SLUG__</span>
+        <span class="badge">__COMMIT_SHORT__</span>
+        <span class="badge">profile:__PROFILE_ID__</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button type="button" class="icon-btn active" id="btn-sync" title="본문 스크롤 시 오른쪽 코드를 자동 추적">⟳ 코드 자동 추적</button>
+      <button type="button" class="icon-btn active" id="btn-code" title="코드 패널 열기/닫기">&lt;/&gt; 코드 뷰어</button>
+      <button type="button" class="icon-btn" id="btn-theme" title="라이트/다크 테마 전환">◐ 테마</button>
+    </div>
+    <div class="progress-bar" id="progress-bar"></div>
+  </header>
+
+  <div class="shell">
+    <aside class="toc-pane" id="toc-pane">
+      <div class="toc-title">Table of Contents</div>
+      <nav id="toc-nav"></nav>
+    </aside>
+
+    <main class="book-pane" id="book-pane">
+      <div class="book-inner" id="book-inner">
+        __CHAPTERS_HTML__
+      </div>
+    </main>
+
+    <div class="splitter" id="splitter" title="드래그하여 코드 뷰어 폭 조절"></div>
+
+    <section class="code-pane" id="code-pane">
+      <div class="code-header">
+        <div class="code-header-row">
+          <select class="file-select" id="file-select" aria-label="Source file selector"></select>
+          <button type="button" class="icon-btn" id="btn-copy-ref" title="현재 파일:라인 경로 복사">복사</button>
+        </div>
+        <div class="code-header-row">
+          <div class="code-meta">
+            <span id="code-lang">-</span>
+            <span>·</span>
+            <span id="code-range">인용을 클릭하거나 스크롤하세요</span>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="icon-btn" id="btn-prev-cite" title="이전 코드 인용으로 이동">← 이전</button>
+            <button type="button" class="icon-btn" id="btn-next-cite" title="다음 코드 인용으로 이동">다음 →</button>
+          </div>
+        </div>
+      </div>
+      <div class="code-body" id="code-body">
+        <div class="code-empty">
+          본문의 <code>파일:라인</code> 칩을 클릭하거나 본문을 아래로 스크롤하면,<br />
+          실제 레포지토리 원본 코드가 이곳에 열리고 해당 줄이 하이라이트됩니다.
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="diagram-modal">
+    <div class="modal-content" id="diagram-modal-body">
+      <button type="button" class="modal-close" id="diagram-modal-close">닫기 (ESC)</button>
+      <div id="diagram-modal-svg"></div>
+    </div>
+  </div>
+
+  <script id="toc-data" type="application/json">__TOC_JSON__</script>
+  <script id="meta-data" type="application/json">__META_JSON__</script>
+  <script id="repo-files-data" type="application/json">__FILES_JSON__</script>
+
+  <script>
+    (() => {
+      const tocData = JSON.parse(document.getElementById('toc-data').textContent || '[]');
+      const repoFiles = JSON.parse(document.getElementById('repo-files-data').textContent || '{}');
+
+      const tocPane = document.getElementById('toc-pane');
+      const tocNav = document.getElementById('toc-nav');
+      const bookPane = document.getElementById('book-pane');
+      const codePane = document.getElementById('code-pane');
+      const splitter = document.getElementById('splitter');
+      const fileSelect = document.getElementById('file-select');
+      const codeBody = document.getElementById('code-body');
+      const codeLang = document.getElementById('code-lang');
+      const codeRange = document.getElementById('code-range');
+      const progressBar = document.getElementById('progress-bar');
+
+      const btnToc = document.getElementById('btn-toc');
+      const btnCode = document.getElementById('btn-code');
+      const btnSync = document.getElementById('btn-sync');
+      const btnTheme = document.getElementById('btn-theme');
+      const btnCopyRef = document.getElementById('btn-copy-ref');
+      const btnPrevCite = document.getElementById('btn-prev-cite');
+      const btnNextCite = document.getElementById('btn-next-cite');
+
+      let autoSync = true;
+      let manualPauseUntil = 0;
+      let currentFile = '';
+      let currentStart = 0;
+      let currentEnd = 0;
+      let activePillIdx = -1;
+
+      const pills = Array.from(document.querySelectorAll('.cite-pill'));
+
+      // 1. Build TOC
+      tocData.forEach(item => {
+        const a = document.createElement('a');
+        a.href = '#' + item.id;
+        a.textContent = item.text;
+        a.className = 'toc-link lvl-' + item.level;
+        a.dataset.targetId = item.id;
+        a.addEventListener('click', e => {
+          e.preventDefault();
+          const el = document.getElementById(item.id);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        tocNav.appendChild(a);
+      });
+
+      // 2. Populate cited file dropdown with mention counts
+      const mentionCounts = {};
+      pills.forEach(p => {
+        const f = p.dataset.file;
+        mentionCounts[f] = (mentionCounts[f] || 0) + 1;
+      });
+      const fileKeys = Object.keys(repoFiles).sort();
+      fileKeys.forEach(f => {
+        const opt = document.createElement('option');
+        opt.value = f;
+        opt.textContent = `${f} (${mentionCounts[f] || 0})`;
+        fileSelect.appendChild(opt);
+      });
+
+      // 3. Lightweight offline syntax highlighter
+      const KW_SET = new Set([
+        'func','package','import','return','type','struct','interface','if','else','for','range','switch','case',
+        'default','go','defer','select','chan','map','var','const','nil','true','false','error','break','continue',
+        'def','class','from','as','async','await','with','try','except','finally','raise','yield','lambda','None','True','False',
+        'function','export','let','public','private','protected','readonly','new','this','extends','implements','throw','catch',
+        'fn','pub','mod','use','impl','trait','enum','match','mut','ref','where','struct','unsafe','crate','self','Self',
+        'namespace','using','static','void','override','virtual','sealed','record','internal','abstract','string','int','bool'
+      ]);
+
+      function escHtml(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function highlightLine(raw, lang) {
+        const text = escHtml(raw);
+        // Line comments
+        const commentRe = (lang === 'python' || lang === 'yaml' || lang === 'toml' || lang === 'bash')
+          ? /(#.*)$/
+          : /(\/\/.*)$/;
+        let codePart = text;
+        let commentPart = '';
+        const cm = text.match(commentRe);
+        if (cm) {
+          // Avoid splitting inside string literals heuristically by counting quotes before match
+          const before = text.slice(0, cm.index);
+          const dq = (before.match(/&quot;|"/g) || []).length;
+          if (dq % 2 === 0) {
+            codePart = before;
+            commentPart = `<span class="tok-com">${cm[1]}</span>`;
+          }
+        }
+        codePart = codePart.replace(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`[^`]*`)/g, '<span class="tok-str">$1</span>');
+        codePart = codePart.replace(/\b([A-Za-z_][A-Za-z0-9_]*)\b/g, (m) => {
+          if (KW_SET.has(m)) return `<span class="tok-kw">${m}</span>`;
+          if (/^[A-Z][A-Za-z0-9_]+$/.test(m)) return `<span class="tok-type">${m}</span>`;
+          return m;
+        });
+        codePart = codePart.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
+        return codePart + commentPart;
+      }
+
+      function renderFile(relPath, startLine, endLine, shouldScroll = true) {
+        const f = repoFiles[relPath];
+        if (!f) return;
+
+        const sameFile = (currentFile === relPath);
+        currentFile = relPath;
+        currentStart = startLine || 1;
+        currentEnd = endLine || currentStart;
+
+        fileSelect.value = relPath;
+        codeLang.textContent = f.lang;
+        codeRange.textContent = currentEnd > currentStart
+          ? `L${currentStart}–${currentEnd} / ${f.lines.length}`
+          : `L${currentStart} / ${f.lines.length}`;
+
+        if (!sameFile) {
+          const frag = document.createDocumentFragment();
+          for (let i = 0; i < f.lines.length; i++) {
+            const ln = i + 1;
+            const row = document.createElement('div');
+            row.className = 'code-line';
+            row.dataset.line = String(ln);
+            row.innerHTML = `<span class="ln">${ln}</span><span class="lc">${highlightLine(f.lines[i], f.lang) || ' '}</span>`;
+            frag.appendChild(row);
+          }
+          codeBody.innerHTML = '';
+          codeBody.appendChild(frag);
+        }
+
+        // Update highlight band
+        const rows = codeBody.children;
+        let firstHl = null;
+        for (let i = 0; i < rows.length; i++) {
+          const ln = i + 1;
+          const active = ln >= currentStart && ln <= currentEnd;
+          rows[i].classList.toggle('hl', active);
+          if (active && !firstHl) firstHl = rows[i];
+        }
+        if (shouldScroll && firstHl) {
+          const targetTop = Math.max(0, firstHl.offsetTop - codeBody.clientHeight * 0.28);
+          codeBody.scrollTo({ top: targetTop, behavior: 'smooth' });
+        }
+      }
+
+      function activatePill(idx, scrollBook = false) {
+        if (idx < 0 || idx >= pills.length) return;
+        pills.forEach(p => p.classList.remove('active'));
+        const pill = pills[idx];
+        pill.classList.add('active');
+        activePillIdx = idx;
+        if (codePane.classList.contains('collapsed')) {
+          toggleCodePane(true);
+        }
+        renderFile(pill.dataset.file, Number(pill.dataset.start), Number(pill.dataset.end), true);
+        if (scrollBook) {
+          pill.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+
+      pills.forEach((pill, idx) => {
+        pill.addEventListener('click', () => {
+          manualPauseUntil = Date.now() + 4000;
+          activatePill(idx, false);
+        });
+      });
+
+      fileSelect.addEventListener('change', () => {
+        manualPauseUntil = Date.now() + 5000;
+        renderFile(fileSelect.value, 1, 1, true);
+      });
+
+      btnPrevCite.addEventListener('click', () => {
+        manualPauseUntil = Date.now() + 4000;
+        const next = activePillIdx > 0 ? activePillIdx - 1 : 0;
+        activatePill(next, true);
+      });
+      btnNextCite.addEventListener('click', () => {
+        manualPauseUntil = Date.now() + 4000;
+        const next = activePillIdx + 1 < pills.length ? activePillIdx + 1 : pills.length - 1;
+        activatePill(next, true);
+      });
+      btnCopyRef.addEventListener('click', () => {
+        if (!currentFile) return;
+        const ref = currentEnd > currentStart
+          ? `${currentFile}:${currentStart}-${currentEnd}`
+          : `${currentFile}:${currentStart}`;
+        navigator.clipboard?.writeText(ref);
+        btnCopyRef.textContent = '복사됨';
+        setTimeout(() => { btnCopyRef.textContent = '복사'; }, 1200);
+      });
+
+      // 4. Scroll spy for TOC + reading progress + Auto-Sync Code Viewer
+      const headings = Array.from(document.querySelectorAll('#book-inner h1, #book-inner h2, #book-inner h3'));
+      const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+      let syncRaf = 0;
+
+      bookPane.addEventListener('scroll', () => {
+        if (syncRaf) return;
+        syncRaf = requestAnimationFrame(() => {
+          syncRaf = 0;
+          const maxScroll = Math.max(1, bookPane.scrollHeight - bookPane.clientHeight);
+          progressBar.style.width = `${Math.min(100, (bookPane.scrollTop / maxScroll) * 100)}%`;
+
+          // Active TOC heading
+          const paneTop = bookPane.getBoundingClientRect().top;
+          let activeId = headings[0]?.id || '';
+          for (const h of headings) {
+            if (h.getBoundingClientRect().top - paneTop <= 120) {
+              activeId = h.id;
+            } else {
+              break;
+            }
+          }
+          tocLinks.forEach(a => a.classList.toggle('active', a.dataset.targetId === activeId));
+
+          // Auto-sync right code viewer to the pill closest to upper-middle reading zone
+          if (autoSync && Date.now() > manualPauseUntil && pills.length > 0) {
+            const focusY = paneTop + bookPane.clientHeight * 0.34;
+            let bestIdx = -1;
+            let bestDist = Infinity;
+            for (let i = 0; i < pills.length; i++) {
+              const r = pills[i].getBoundingClientRect();
+              if (r.bottom < paneTop || r.top > paneTop + bookPane.clientHeight) continue;
+              const d = Math.abs(r.top - focusY);
+              if (d < bestDist) {
+                bestDist = d;
+                bestIdx = i;
+              }
+            }
+            if (bestIdx >= 0 && bestIdx !== activePillIdx) {
+              activatePill(bestIdx, false);
+            }
+          }
+        });
+      });
+
+      // 5. Panel toggles & draggable splitter
+      function toggleCodePane(forceOpen) {
+        const open = typeof forceOpen === 'boolean' ? forceOpen : codePane.classList.contains('collapsed');
+        codePane.classList.toggle('collapsed', !open);
+        splitter.classList.toggle('hidden', !open);
+        btnCode.classList.toggle('active', open);
+      }
+
+      btnToc.addEventListener('click', () => {
+        const hidden = tocPane.classList.toggle('collapsed');
+        btnToc.classList.toggle('active', !hidden);
+      });
+      btnCode.addEventListener('click', () => toggleCodePane());
+      btnSync.addEventListener('click', () => {
+        autoSync = !autoSync;
+        btnSync.classList.toggle('active', autoSync);
+      });
+      btnTheme.addEventListener('click', () => {
+        const cur = document.documentElement.getAttribute('data-theme');
+        const next = cur === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('repo-anatomy-theme', next);
+      });
+
+      const savedTheme = localStorage.getItem('repo-anatomy-theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        document.documentElement.setAttribute('data-theme', savedTheme);
+      }
+
+      // Draggable splitter
+      let dragging = false;
+      splitter.addEventListener('mousedown', () => {
+        dragging = true;
+        splitter.classList.add('dragging');
+        document.body.style.userSelect = 'none';
+      });
+      window.addEventListener('mousemove', e => {
+        if (!dragging) return;
+        const w = window.innerWidth - e.clientX;
+        const clamped = Math.max(300, Math.min(window.innerWidth * 0.68, w));
+        codePane.style.width = clamped + 'px';
+      });
+      window.addEventListener('mouseup', () => {
+        if (!dragging) return;
+        dragging = false;
+        splitter.classList.remove('dragging');
+        document.body.style.userSelect = '';
+      });
+
+      // 6. Initialize first citation automatically
+      if (pills.length > 0) {
+        activatePill(0, false);
+      } else if (fileKeys.length > 0) {
+        renderFile(fileKeys[0], 1, 1, false);
+      }
+
+      // 7. Upgrade ```mermaid blocks + lightbox modal
+      const modal = document.getElementById('diagram-modal');
+      const modalSvg = document.getElementById('diagram-modal-svg');
+      const modalClose = document.getElementById('diagram-modal-close');
+      const closeModal = () => modal.classList.remove('open');
+      modalClose.addEventListener('click', closeModal);
+      modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+      window.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+      const mermaidPres = Array.from(document.querySelectorAll('pre > code.language-mermaid'));
+      mermaidPres.forEach(codeEl => {
+        const pre = codeEl.parentElement;
+        const wrap = document.createElement('div');
+        wrap.className = 'mermaid-wrap';
+        const hint = document.createElement('span');
+        hint.className = 'mermaid-hint';
+        hint.textContent = '클릭하여 확대';
+        const div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = codeEl.textContent;
+        wrap.appendChild(hint);
+        wrap.appendChild(div);
+        wrap.addEventListener('click', () => {
+          const svg = wrap.querySelector('svg');
+          if (!svg) return;
+          modalSvg.innerHTML = svg.outerHTML;
+          modal.classList.add('open');
+        });
+        pre.replaceWith(wrap);
+      });
+
+      if (mermaidPres.length > 0) {
+        import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs')
+          .then(({ default: mermaid }) => {
+            const theme = document.documentElement.getAttribute('data-theme') === 'light' ? 'default' : 'dark';
+            mermaid.initialize({ startOnLoad: false, theme, securityLevel: 'loose' });
+            return mermaid.run({ querySelector: '.mermaid' });
+          })
+          .catch(() => {
+            document.querySelectorAll('.mermaid-hint').forEach(el => {
+              el.textContent = '오프라인 모드 (Mermaid 원문)';
+            });
+          });
+      }
+    })();
+  </script>
+</body>
+</html>
