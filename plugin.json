@@ -1,7 +1,7 @@
 {
   "name": "repo-anatomy",
   "displayName": "RepoAnatomy",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "homepage": "https://git.yunizun.org/yunizun/repo-anatomy",
   "repository": "https://git.yunizun.org/yunizun/repo-anatomy",
   "description": "Dissects complex codebases into reader-calibrated, textbook-grade deep-dive guides backed by tree-sitter static analysis, multi-agent exploration, and blind persona audits.",
