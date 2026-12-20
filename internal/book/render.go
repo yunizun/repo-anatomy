@@ -6,12 +6,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/extension"
@@ -53,19 +55,42 @@ type bookMeta struct {
 	Branch      string `json:"branch"`
 }
 
+type bookProfileTopic struct {
+	Name            string `json:"name"`
+	CalibratedLevel string `json:"calibrated_level"`
+}
+
 type bookProfile struct {
-	ProfileID    string `json:"profile_id"`
-	ReadingGoal  string `json:"reading_goal"`
-	ZeroBaseSkip bool   `json:"zero_base_skip"`
-	Language     string `json:"language"`
+	ProfileID    string                      `json:"profile_id"`
+	ReadingGoal  string                      `json:"reading_goal"`
+	ZeroBaseSkip bool                        `json:"zero_base_skip"`
+	Language     string                      `json:"language"`
+	Topics       map[string]bookProfileTopic `json:"topics,omitempty"`
+}
+
+type bookStats struct {
+	Chapters      int `json:"chapters"`
+	Citations     int `json:"citations"`
+	EmbeddedFiles int `json:"embedded_files"`
+	ReadMinutes   int `json:"read_minutes"`
+}
+
+type lineRange struct {
+	Start int
+	End   int
 }
 
 var (
-	// Matches rendered inline <code>path/to/file.ext:12(-34)</code> or <code>path/to/file.ext#L12(-L34)</code>
-	// as well as multi-range references inside one code span like `internal/store/models.go:9-32,110-132`.
-	reCodeCite = regexp.MustCompile(`<code>((?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\.[A-Za-z0-9_+-]+)(?::|#L)(\d+)(?:-(?:L)?(\d+))?(?:,\s*\d+(?:-\d+)?)*</code>`)
-	reHeading  = regexp.MustCompile(`<(h[1-3])\s+id="([^"]+)">(.*?)</h[1-3]>`)
-	reStripTag = regexp.MustCompile(`<[^>]+>`)
+	// Matches rendered inline <code>path:12(-34)</code>, <code>path#L12(-L34)</code>, and
+	// multi-range references like <code>internal/store/models.go:9-32,110-132</code>.
+	// Supports bracketed/route paths ([id], (group), +page.svelte) and extensionless files (Dockerfile, Makefile, Justfile).
+	reCodeCite = regexp.MustCompile(
+		`<code>((?:[A-Za-z0-9_.+\[\]()@-]+/)+[A-Za-z0-9_.+\[\]()@-]+|[A-Za-z0-9_.+\[\]()@-]+\.[A-Za-z0-9_+-]+|Dockerfile|Makefile|Justfile|Containerfile|Procfile|Gemfile|Rakefile|Vagrantfile|Jenkinsfile|Earthfile|Tiltfile|Brewfile|BUILD|WORKSPACE)(?::|#L)(\d+(?:-(?:L)?\d+)?(?:,\s*(?:L)?\d+(?:-(?:L)?\d+)?)*)</code>`,
+	)
+	reHeading        = regexp.MustCompile(`<(h[1-3])\s+id="([^"]+)">(.*?)</h[1-3]>`)
+	reStripTag       = regexp.MustCompile(`<[^>]+>`)
+	reCalloutMarker  = regexp.MustCompile(`(?i)^\s*<p>\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:[ \t]*(</p>)|[ \t]*<br\s*/?>\s*|[ \t]*\r?\n|[ \t]+)`)
+	reEvidenceMarker = regexp.MustCompile(`(?i)^\s*<p>\s*<strong>(?:코드\s*근거|Code\s+Evidence)\s*:?\s*</strong>`)
 )
 
 type tocEntry struct {
@@ -113,6 +138,11 @@ func RenderBook(opts RenderOptions) (RenderSummary, error) {
 	// Auto-discover meta.json and reader_profile.json from standard RepoAnatomy layout if omitted.
 	meta := loadBookMeta(opts.MetaPath, absGuide, absRepo)
 	prof := loadBookProfile(opts.ProfilePath, absGuide)
+	htmlLang := strings.TrimSpace(prof.Language)
+	if htmlLang == "" {
+		htmlLang = "ko"
+	}
+	prof.Language = htmlLang
 
 	md := goldmark.New(
 		goldmark.WithExtensions(
@@ -170,6 +200,7 @@ func RenderBook(opts RenderOptions) (RenderSummary, error) {
 	var chaptersHTML strings.Builder
 	var toc []tocEntry
 	totalPills := 0
+	totalReadMin := 0
 
 	for idx, cf := range chapterFiles {
 		raw, err := os.ReadFile(cf)
@@ -183,53 +214,65 @@ func RenderBook(opts RenderOptions) (RenderSummary, error) {
 
 		// Prefix heading IDs with chapter index so duplicate headings across chapters never collide.
 		prefix := fmt.Sprintf("ch%d-", idx+1)
+		chapterTitle := ""
 		rendered := reHeading.ReplaceAllStringFunc(buf.String(), func(m string) string {
 			sub := reHeading.FindStringSubmatch(m)
 			tag, id, inner := sub[1], prefix+sub[2], sub[3]
 			level := int(tag[1] - '0')
 			plain := strings.TrimSpace(html.UnescapeString(reStripTag.ReplaceAllString(inner, "")))
+			if chapterTitle == "" && (level == 1 || level == 2) {
+				chapterTitle = plain
+			}
 			toc = append(toc, tocEntry{Level: level, ID: id, Text: plain})
 			return fmt.Sprintf(`<%s id="%s">%s</%s>`, tag, id, inner, tag)
 		})
+		if chapterTitle == "" {
+			base := strings.TrimSuffix(filepath.Base(cf), filepath.Ext(cf))
+			chapterTitle = fmt.Sprintf("Chapter %d — %s", idx+1, base)
+		}
 
-		// Upgrade every verified <code>path:line(-end)</code> span into an interactive cite pill.
+		// Upgrade every verified <code>path:line(-end)(,line(-end))*</code> span into an interactive cite pill.
 		rendered = reCodeCite.ReplaceAllStringFunc(rendered, func(m string) string {
 			sub := reCodeCite.FindStringSubmatch(m)
 			relPath := filepath.ToSlash(strings.TrimPrefix(sub[1], "./"))
-			startLine, err1 := strconv.Atoi(sub[2])
-			if err1 != nil || startLine < 1 {
-				return m
-			}
-			endLine := startLine
-			if sub[3] != "" {
-				if parsed, err2 := strconv.Atoi(sub[3]); err2 == nil && parsed >= startLine {
-					endLine = parsed
-				}
-			}
 			ef := loadRepoFile(relPath)
-			if ef == nil || startLine > len(ef.Lines) {
+			if ef == nil || len(ef.Lines) == 0 {
 				return m
 			}
-			if endLine > len(ef.Lines) {
-				endLine = len(ef.Lines)
+			ranges := parseLineRanges(sub[2], len(ef.Lines))
+			if len(ranges) == 0 {
+				return m
 			}
 			totalPills++
-			label := compactCiteLabel(relPath, startLine, endLine)
-			fullRef := fmt.Sprintf("%s:%d", relPath, startLine)
-			if endLine > startLine {
-				fullRef = fmt.Sprintf("%s:%d-%d", relPath, startLine, endLine)
-			}
+			first := ranges[0]
+			dataRanges := formatRangesCompact(ranges)
+			labelRanges := formatRangesDisplay(ranges)
+			label := compactCiteLabel(relPath, labelRanges)
+			fullRef := fmt.Sprintf("%s:%s", relPath, labelRanges)
 			return fmt.Sprintf(
-				`<button type="button" class="cite-pill" data-file="%s" data-start="%d" data-end="%d" title="%s"><span class="cite-dot"></span>%s</button>`,
+				`<button type="button" class="cite-pill" data-file="%s" data-start="%d" data-end="%d" data-ranges="%s" title="%s"><span class="cite-dot"></span>%s</button>`,
 				html.EscapeString(relPath),
-				startLine,
-				endLine,
+				first.Start,
+				first.End,
+				html.EscapeString(dataRanges),
 				html.EscapeString(fullRef),
 				html.EscapeString(label),
 			)
 		})
 
-		chaptersHTML.WriteString(fmt.Sprintf(`<article class="chapter" data-chapter="%d" id="chapter-%d">`+"\n", idx+1, idx+1))
+		// Transform GitHub-style callouts and code-evidence footer strips.
+		rendered = transformBlockquotes(rendered)
+
+		readMin := estimateReadMinutes(string(raw))
+		totalReadMin += readMin
+
+		chaptersHTML.WriteString(fmt.Sprintf(
+			`<article class="chapter" data-chapter="%d" data-chapter-title="%s" data-read-min="%d" id="chapter-%d">`+"\n",
+			idx+1,
+			html.EscapeString(chapterTitle),
+			readMin,
+			idx+1,
+		))
 		chaptersHTML.WriteString(rendered)
 		chaptersHTML.WriteString("\n</article>\n")
 	}
@@ -253,13 +296,24 @@ func RenderBook(opts RenderOptions) (RenderSummary, error) {
 	metaJSON, err := json.Marshal(struct {
 		Meta    bookMeta    `json:"meta"`
 		Profile bookProfile `json:"profile"`
-	}{Meta: meta, Profile: prof})
+		Stats   bookStats   `json:"stats"`
+	}{
+		Meta:    meta,
+		Profile: prof,
+		Stats: bookStats{
+			Chapters:      len(chapterFiles),
+			Citations:     totalPills,
+			EmbeddedFiles: len(embeddedMap),
+			ReadMinutes:   totalReadMin,
+		},
+	})
 	if err != nil {
 		return RenderSummary{}, fmt.Errorf("marshal meta: %w", err)
 	}
 
 	title := fmt.Sprintf("RepoAnatomy — %s", meta.RepoSlug)
 	outHTML := bookTemplateHTML
+	outHTML = strings.ReplaceAll(outHTML, "__HTML_LANG__", html.EscapeString(htmlLang))
 	outHTML = strings.ReplaceAll(outHTML, "__BOOK_TITLE__", html.EscapeString(title))
 	outHTML = strings.ReplaceAll(outHTML, "__REPO_SLUG__", html.EscapeString(meta.RepoSlug))
 	outHTML = strings.ReplaceAll(outHTML, "__COMMIT_SHORT__", html.EscapeString(meta.CommitShort))
@@ -287,16 +341,189 @@ func RenderBook(opts RenderOptions) (RenderSummary, error) {
 	}, nil
 }
 
-func compactCiteLabel(rel string, start, end int) string {
+func parseLineRanges(spec string, maxLines int) []lineRange {
+	parts := strings.Split(spec, ",")
+	var out []lineRange
+	for _, rawPart := range parts {
+		p := strings.TrimSpace(rawPart)
+		p = strings.TrimPrefix(p, "L")
+		if p == "" {
+			continue
+		}
+		var start, end int
+		if dash := strings.IndexByte(p, '-'); dash >= 0 {
+			sStr := strings.TrimSpace(p[:dash])
+			eStr := strings.TrimPrefix(strings.TrimSpace(p[dash+1:]), "L")
+			s, err1 := strconv.Atoi(sStr)
+			e, err2 := strconv.Atoi(eStr)
+			if err1 != nil || err2 != nil || s < 1 || e < s {
+				continue
+			}
+			start, end = s, e
+		} else {
+			s, err := strconv.Atoi(p)
+			if err != nil || s < 1 {
+				continue
+			}
+			start, end = s, s
+		}
+		if start > maxLines {
+			continue
+		}
+		if end > maxLines {
+			end = maxLines
+		}
+		out = append(out, lineRange{Start: start, End: end})
+	}
+	return out
+}
+
+func formatRangesCompact(ranges []lineRange) string {
+	parts := make([]string, 0, len(ranges))
+	for _, r := range ranges {
+		if r.End > r.Start {
+			parts = append(parts, fmt.Sprintf("%d-%d", r.Start, r.End))
+		} else {
+			parts = append(parts, fmt.Sprintf("%d", r.Start))
+		}
+	}
+	return strings.Join(parts, ",")
+}
+
+func formatRangesDisplay(ranges []lineRange) string {
+	parts := make([]string, 0, len(ranges))
+	for _, r := range ranges {
+		if r.End > r.Start {
+			parts = append(parts, fmt.Sprintf("%d-%d", r.Start, r.End))
+		} else {
+			parts = append(parts, fmt.Sprintf("%d", r.Start))
+		}
+	}
+	return strings.Join(parts, ", ")
+}
+
+func compactCiteLabel(rel, rangeText string) string {
 	parts := strings.Split(rel, "/")
 	shortPath := rel
 	if len(parts) > 2 {
 		shortPath = parts[len(parts)-2] + "/" + parts[len(parts)-1]
 	}
-	if end > start {
-		return fmt.Sprintf("%s:%d-%d", shortPath, start, end)
+	return fmt.Sprintf("%s:%s", shortPath, rangeText)
+}
+
+func calloutMeta(kind string) (icon, label string) {
+	switch kind {
+	case "note":
+		return "ℹ", "Note"
+	case "tip":
+		return "✦", "Tip"
+	case "important":
+		return "!", "Important"
+	case "warning":
+		return "▲", "Warning"
+	case "caution":
+		return "✕", "Caution"
+	default:
+		return "ℹ", strings.ToUpper(kind)
 	}
-	return fmt.Sprintf("%s:%d", shortPath, start)
+}
+
+func transformBlockquotes(src string) string {
+	const openTag = "<blockquote>"
+	const closeTag = "</blockquote>"
+	var out strings.Builder
+	pos := 0
+	for {
+		idx := strings.Index(src[pos:], openTag)
+		if idx < 0 {
+			out.WriteString(src[pos:])
+			break
+		}
+		start := pos + idx
+		out.WriteString(src[pos:start])
+
+		// Find matching </blockquote> accounting for nested blockquotes.
+		depth := 1
+		scan := start + len(openTag)
+		end := -1
+		for scan < len(src) {
+			nextOpen := strings.Index(src[scan:], openTag)
+			nextClose := strings.Index(src[scan:], closeTag)
+			if nextClose < 0 {
+				break
+			}
+			if nextOpen >= 0 && nextOpen < nextClose {
+				depth++
+				scan += nextOpen + len(openTag)
+			} else {
+				depth--
+				if depth == 0 {
+					end = scan + nextClose
+					break
+				}
+				scan += nextClose + len(closeTag)
+			}
+		}
+		if end < 0 {
+			out.WriteString(src[start:])
+			break
+		}
+
+		inner := src[start+len(openTag) : end]
+		if m := reCalloutMarker.FindStringSubmatchIndex(inner); m != nil {
+			kind := strings.ToLower(inner[m[2]:m[3]])
+			var body string
+			if m[4] >= 0 {
+				// Matched closing </p>, drop the empty marker paragraph entirely.
+				body = strings.TrimSpace(inner[m[1]:])
+			} else {
+				body = "<p>" + inner[m[1]:]
+			}
+			body = transformBlockquotes(body)
+			icon, label := calloutMeta(kind)
+			out.WriteString(fmt.Sprintf(
+				`<div class="callout callout-%s"><div class="callout-title"><span class="callout-icon" aria-hidden="true">%s</span><span class="callout-label">%s</span></div><div class="callout-body">%s</div></div>`,
+				kind,
+				icon,
+				label,
+				body,
+			))
+		} else if reEvidenceMarker.MatchString(inner) {
+			out.WriteString(`<blockquote class="evidence-strip">`)
+			out.WriteString(inner)
+			out.WriteString(closeTag)
+		} else {
+			out.WriteString(openTag)
+			out.WriteString(transformBlockquotes(inner))
+			out.WriteString(closeTag)
+		}
+		pos = end + len(closeTag)
+	}
+	return out.String()
+}
+
+func estimateReadMinutes(markdown string) int {
+	cjk := 0
+	latinWords := 0
+	inWord := false
+	for _, r := range markdown {
+		if unicode.Is(unicode.Hangul, r) || unicode.Is(unicode.Han, r) || unicode.Is(unicode.Hiragana, r) || unicode.Is(unicode.Katakana, r) {
+			cjk++
+			inWord = false
+		} else if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			if !inWord {
+				latinWords++
+				inWord = true
+			}
+		} else {
+			inWord = false
+		}
+	}
+	mins := float64(cjk)/500.0 + float64(latinWords)/220.0
+	if mins < 1 {
+		return 1
+	}
+	return int(math.Ceil(mins))
 }
 
 func escapeScriptJSON(b []byte) string {
@@ -338,7 +565,13 @@ func loadBookProfile(explicit, absGuide string) bookProfile {
 		}
 		if data, err := os.ReadFile(p); err == nil {
 			var pr bookProfile
-			if json.Unmarshal(data, &pr) == nil && pr.ProfileID != "" {
+			if json.Unmarshal(data, &pr) == nil && (pr.ProfileID != "" || pr.Language != "" || pr.ReadingGoal != "" || len(pr.Topics) > 0) {
+				if pr.ProfileID == "" {
+					pr.ProfileID = "default"
+				}
+				if pr.Language == "" {
+					pr.Language = "ko"
+				}
 				return pr
 			}
 		}
@@ -347,6 +580,15 @@ func loadBookProfile(explicit, absGuide string) bookProfile {
 }
 
 func extLang(rel string) string {
+	base := strings.ToLower(filepath.Base(rel))
+	switch base {
+	case "dockerfile", "containerfile":
+		return "dockerfile"
+	case "makefile", "justfile":
+		return "makefile"
+	case "gemfile", "rakefile", "vagrantfile", "brewfile":
+		return "ruby"
+	}
 	switch strings.ToLower(filepath.Ext(rel)) {
 	case ".go":
 		return "go"
@@ -362,10 +604,24 @@ func extLang(rel string) string {
 		return "csharp"
 	case ".java":
 		return "java"
+	case ".kt", ".kts":
+		return "kotlin"
+	case ".swift":
+		return "swift"
 	case ".c", ".h":
 		return "c"
 	case ".cc", ".cpp", ".cxx", ".hpp":
 		return "cpp"
+	case ".rb":
+		return "ruby"
+	case ".php":
+		return "php"
+	case ".lua":
+		return "lua"
+	case ".svelte", ".html", ".htm", ".xml", ".vue":
+		return "html"
+	case ".css", ".scss", ".less":
+		return "css"
 	case ".yml", ".yaml":
 		return "yaml"
 	case ".json":
@@ -374,8 +630,10 @@ func extLang(rel string) string {
 		return "toml"
 	case ".sql":
 		return "sql"
-	case ".sh", ".bash":
+	case ".sh", ".bash", ".zsh":
 		return "bash"
+	case ".md", ".markdown":
+		return "markdown"
 	default:
 		return "text"
 	}

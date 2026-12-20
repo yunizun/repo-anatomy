@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-theme="dark">
+<html lang="__HTML_LANG__" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -28,6 +28,22 @@
       --tok-com: #64748b;
       --tok-num: #fbbf24;
       --tok-type: #38bdf8;
+      --note-fg: #60a5fa;
+      --note-bg: rgba(96, 165, 250, 0.08);
+      --tip-fg: #34d399;
+      --tip-bg: rgba(52, 211, 153, 0.08);
+      --important-fg: #a78bfa;
+      --important-bg: rgba(167, 139, 250, 0.09);
+      --warning-fg: #fbbf24;
+      --warning-bg: rgba(251, 191, 36, 0.09);
+      --caution-fg: #f87171;
+      --caution-bg: rgba(248, 113, 113, 0.09);
+      --lvl-none-fg: #f87171;
+      --lvl-none-bg: rgba(248, 113, 113, 0.12);
+      --lvl-concept-fg: #fbbf24;
+      --lvl-concept-bg: rgba(251, 191, 36, 0.12);
+      --lvl-prod-fg: #34d399;
+      --lvl-prod-bg: rgba(52, 211, 153, 0.12);
       --sidebar-w: 270px;
       --code-w: 44%;
       --topbar-h: 52px;
@@ -56,6 +72,22 @@
       --tok-com: #94a3b8;
       --tok-num: #b45309;
       --tok-type: #0369a1;
+      --note-fg: #2563eb;
+      --note-bg: rgba(37, 99, 235, 0.06);
+      --tip-fg: #059669;
+      --tip-bg: rgba(5, 150, 105, 0.06);
+      --important-fg: #7c3aed;
+      --important-bg: rgba(124, 58, 237, 0.06);
+      --warning-fg: #d97706;
+      --warning-bg: rgba(217, 119, 6, 0.07);
+      --caution-fg: #dc2626;
+      --caution-bg: rgba(220, 38, 38, 0.06);
+      --lvl-none-fg: #b91c1c;
+      --lvl-none-bg: rgba(220, 38, 38, 0.09);
+      --lvl-concept-fg: #b45309;
+      --lvl-concept-bg: rgba(217, 119, 6, 0.1);
+      --lvl-prod-fg: #047857;
+      --lvl-prod-bg: rgba(5, 150, 105, 0.1);
     }
 
     * { box-sizing: border-box; }
@@ -70,15 +102,16 @@
     .topbar {
       height: var(--topbar-h);
       display: flex; align-items: center; justify-content: space-between;
-      padding: 0 14px;
+      padding: 0 14px; gap: 10px;
       background: var(--bg-elev);
       border-bottom: 1px solid var(--border);
       position: relative; z-index: 20;
     }
-    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .brand {
       font-weight: 700; font-size: 14px; color: var(--heading);
-      display: flex; align-items: center; gap: 8px; white-space: nowrap;
+      display: flex; align-items: center; gap: 7px; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
     }
     .badge {
       font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px;
@@ -96,6 +129,11 @@
     .icon-btn:hover { background: var(--bg-hover); color: var(--heading); }
     .icon-btn.active {
       background: var(--accent-soft); color: var(--accent); border-color: var(--pill-border);
+    }
+    .kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px; padding: 1px 5px; border-radius: 4px;
+      background: var(--bg); border: 1px solid var(--border); color: var(--text-muted);
     }
     .progress-bar {
       position: absolute; left: 0; bottom: -1px; height: 2px;
@@ -136,12 +174,90 @@
     /* Center Book Pane */
     .book-pane {
       flex: 1 1 auto; min-width: 340px; overflow-y: auto;
-      padding: 36px 44px 120px; scroll-behavior: smooth;
+      padding: 32px 44px 120px; scroll-behavior: smooth;
     }
     .book-inner { max-width: 74ch; margin: 0 auto; }
 
-    .chapter { margin-bottom: 64px; padding-bottom: 40px; border-bottom: 1px solid var(--border); }
+    /* Book Cover Header */
+    .book-cover {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px 26px;
+      margin-bottom: 42px;
+      position: relative;
+      overflow: hidden;
+    }
+    .book-cover::before {
+      content: "";
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--important-fg));
+    }
+    .cover-eyebrow {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
+      color: var(--accent); margin-bottom: 6px;
+    }
+    .cover-title {
+      font-size: 26px; font-weight: 800; color: var(--heading);
+      margin: 0 0 10px; letter-spacing: -0.025em; line-height: 1.25;
+    }
+    .cover-path {
+      font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+      font-size: 12px; color: var(--text-muted); margin-bottom: 14px;
+      word-break: break-all;
+    }
+    .cover-meta-row {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
+    }
+    .cover-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 12px; padding: 3px 9px; border-radius: 7px;
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .cover-chip strong { color: var(--text-muted); font-weight: 600; font-family: inherit; }
+    .cover-topics-wrap { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .cover-section-label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-muted); margin-bottom: 8px;
+    }
+    .cover-topics { display: flex; flex-wrap: wrap; gap: 7px; }
+    .topic-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; padding: 3px 9px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    }
+    .topic-lvl {
+      font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+      text-transform: uppercase; letter-spacing: 0.03em;
+    }
+    .topic-lvl.lvl-none { background: var(--lvl-none-bg); color: var(--lvl-none-fg); }
+    .topic-lvl.lvl-concept { background: var(--lvl-concept-bg); color: var(--lvl-concept-fg); }
+    .topic-lvl.lvl-production { background: var(--lvl-prod-bg); color: var(--lvl-prod-fg); }
+
+    .cover-stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);
+    }
+    .stat-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 12px;
+    }
+    .stat-val {
+      font-size: 17px; font-weight: 750; color: var(--heading);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .stat-lbl { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Chapters */
+    .chapter { margin-bottom: 64px; padding-bottom: 36px; border-bottom: 1px solid var(--border); }
     .chapter:last-child { border-bottom: none; }
+
+    .chapter-kicker {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; color: var(--text-muted); margin-bottom: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
 
     .book-inner h1 {
       font-size: 28px; line-height: 1.3; color: var(--heading);
@@ -166,26 +282,94 @@
     .book-inner li { margin-bottom: 7px; }
     .book-inner strong { color: var(--heading); font-weight: 650; }
     .book-inner hr { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+    .book-inner a { color: var(--accent); text-decoration: none; }
+    .book-inner a:hover { text-decoration: underline; }
 
+    /* Blockquotes, Callouts & Evidence Strips */
     .book-inner blockquote {
       margin: 18px 0; padding: 12px 16px;
       background: var(--quote-bg); border-left: 3px solid var(--accent);
-      border-radius: 0 8px 8px 0; font-size: 14.2px;
+      border-radius: 0 8px 8px 0; font-size: 14.4px;
     }
     .book-inner blockquote p:last-child { margin-bottom: 0; }
 
+    .book-inner blockquote.evidence-strip {
+      margin: 14px 0 20px;
+      padding: 8px 13px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--text-muted);
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--text-muted);
+    }
+    .book-inner blockquote.evidence-strip p {
+      font-size: 13px; line-height: 1.65; margin: 0; color: var(--text-muted);
+    }
+    .book-inner blockquote.evidence-strip strong {
+      color: var(--text); font-size: 12px; letter-spacing: 0.01em; margin-right: 4px;
+    }
+
+    .callout {
+      margin: 20px 0;
+      padding: 13px 16px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+      font-size: 14.5px;
+    }
+    .callout-title {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 12px; font-weight: 750; text-transform: uppercase; letter-spacing: 0.06em;
+      margin-bottom: 7px;
+    }
+    .callout-icon {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 18px; height: 18px; border-radius: 50%; font-size: 11px;
+      border: 1px solid currentColor; flex-shrink: 0;
+    }
+    .callout-body p { font-size: 14.5px; line-height: 1.74; margin: 0 0 10px; }
+    .callout-body p:last-child, .callout-body ul:last-child, .callout-body ol:last-child { margin-bottom: 0; }
+
+    .callout-note { background: var(--note-bg); border-left-color: var(--note-fg); }
+    .callout-note .callout-title { color: var(--note-fg); }
+    .callout-tip { background: var(--tip-bg); border-left-color: var(--tip-fg); }
+    .callout-tip .callout-title { color: var(--tip-fg); }
+    .callout-important { background: var(--important-bg); border-left-color: var(--important-fg); }
+    .callout-important .callout-title { color: var(--important-fg); }
+    .callout-warning { background: var(--warning-bg); border-left-color: var(--warning-fg); }
+    .callout-warning .callout-title { color: var(--warning-fg); }
+    .callout-caution { background: var(--caution-bg); border-left-color: var(--caution-fg); }
+    .callout-caution .callout-title { color: var(--caution-fg); }
+
+    /* Inline & Fenced Code */
     .book-inner code {
       font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
       font-size: 0.87em; padding: 1.5px 5px; border-radius: 5px;
       background: var(--bg-elev); border: 1px solid var(--border); color: var(--heading);
     }
     .book-inner pre {
+      position: relative;
       background: var(--bg-code); border: 1px solid var(--border);
       border-radius: 9px; padding: 14px 16px; overflow-x: auto; margin: 18px 0;
     }
     .book-inner pre code {
-      background: none; border: none; padding: 0; font-size: 13px; line-height: 1.6;
+      background: none; border: none; padding: 0; font-size: 13px; line-height: 1.62;
+      color: var(--text); display: block;
     }
+    .code-copy-btn {
+      position: absolute; top: 8px; right: 8px;
+      background: var(--bg-elev); color: var(--text-muted);
+      border: 1px solid var(--border); border-radius: 6px;
+      padding: 3px 8px; font-size: 11px; cursor: pointer;
+      opacity: 0; transition: opacity 0.14s, background 0.14s, color 0.14s;
+      font-family: inherit;
+    }
+    .book-inner pre:hover .code-copy-btn,
+    .code-copy-btn:focus { opacity: 1; }
+    .code-copy-btn:hover { background: var(--bg-hover); color: var(--heading); }
+    .code-copy-btn.copied { opacity: 1; color: var(--tip-fg); border-color: var(--tip-fg); }
 
     .book-inner table {
       width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 13.8px;
@@ -195,6 +379,32 @@
       border: 1px solid var(--border); padding: 9px 12px; text-align: left; vertical-align: top;
     }
     .book-inner th { background: var(--bg-elev); color: var(--heading); font-weight: 600; }
+
+    /* Chapter Prev/Next Navigation */
+    .chapter-nav {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+      margin-top: 36px; padding-top: 20px; border-top: 1px dashed var(--border);
+    }
+    .chapter-nav-btn {
+      display: flex; flex-direction: column; gap: 3px;
+      background: var(--bg-elev); border: 1px solid var(--border);
+      border-radius: 9px; padding: 11px 14px; cursor: pointer;
+      text-align: left; color: var(--text);
+      transition: background 0.14s, border-color 0.14s;
+    }
+    .chapter-nav-btn:hover { background: var(--bg-hover); border-color: var(--accent); }
+    .chapter-nav-btn.next { text-align: right; grid-column: 2; }
+    .chapter-nav-dir { font-size: 11px; font-weight: 600; color: var(--accent); }
+    .chapter-nav-title {
+      font-size: 13.5px; font-weight: 650; color: var(--heading);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    @keyframes jumpFlash {
+      0% { background: var(--accent-strong); border-radius: 6px; }
+      100% { background: transparent; }
+    }
+    .jump-flash { animation: jumpFlash 1.4s ease-out; }
 
     /* Interactive Citation Pill */
     .cite-pill {
@@ -265,6 +475,7 @@
     .code-meta {
       display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-muted);
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .code-body {
       flex: 1; overflow: auto; padding: 10px 0 80px;
@@ -314,17 +525,133 @@
       border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px;
     }
 
+    /* Search Modal */
+    .search-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 110;
+      background: rgba(0, 0, 0, 0.65); align-items: flex-start; justify-content: center;
+      padding: 72px 20px 24px;
+    }
+    .search-backdrop.open { display: flex; }
+    .search-dialog {
+      width: min(680px, 95vw); max-height: 76vh;
+      background: var(--bg-elev); border: 1px solid var(--border);
+      border-radius: 12px; display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .search-input-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 14px; border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .search-input {
+      flex: 1; background: transparent; border: none; outline: none;
+      color: var(--heading); font-size: 14.5px; font-family: inherit;
+    }
+    .search-results { overflow-y: auto; padding: 8px; flex: 1; }
+    .search-group-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em;
+      color: var(--text-muted); padding: 8px 10px 4px;
+    }
+    .search-item {
+      display: flex; flex-direction: column; gap: 3px;
+      padding: 8px 10px; border-radius: 7px; cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .search-item:hover, .search-item.active {
+      background: var(--bg-hover); border-color: var(--border);
+    }
+    .search-item-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12.5px; font-weight: 650; color: var(--heading);
+    }
+    .search-item-meta {
+      font-size: 11px; color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      flex-shrink: 0;
+    }
+    .search-snippet {
+      font-size: 12.5px; color: var(--text-muted); line-height: 1.45;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .search-snippet.mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+    .search-snippet mark, .search-item-head mark {
+      background: var(--accent-strong); color: var(--heading);
+      border-radius: 3px; padding: 0 2px;
+    }
+    .search-empty {
+      padding: 28px 16px; text-align: center; color: var(--text-muted); font-size: 13px;
+    }
+
     @media (max-width: 1024px) {
       .toc-pane { position: fixed; top: var(--topbar-h); bottom: 0; left: 0; z-index: 30; }
       .book-pane { padding: 24px 20px 100px; }
       .code-pane { width: 46%; min-width: 260px; }
+      .chapter-nav { grid-template-columns: 1fr; }
+      .chapter-nav-btn.next { grid-column: 1; text-align: left; }
+    }
+
+    @media print {
+      :root, [data-theme="dark"], [data-theme="light"] {
+        --bg: #ffffff;
+        --bg-elev: #f8fafc;
+        --bg-code: #f8fafc;
+        --border: #cbd5e1;
+        --text: #1e293b;
+        --text-muted: #475569;
+        --heading: #0f172a;
+        --accent: #1d4ed8;
+        --pill-bg: #eff6ff;
+        --pill-border: #93c5fd;
+        --pill-text: #1d4ed8;
+      }
+      html, body {
+        height: auto !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        color: #111827 !important;
+      }
+      .topbar, .toc-pane, .splitter, .code-pane,
+      .modal-backdrop, .search-backdrop, .chapter-nav,
+      .code-copy-btn, .mermaid-hint {
+        display: none !important;
+      }
+      .shell {
+        display: block !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      .book-pane {
+        overflow: visible !important;
+        padding: 0 !important;
+        width: 100% !important;
+        min-width: 0 !important;
+      }
+      .book-inner { max-width: 100% !important; }
+      .chapter {
+        border-bottom: none;
+        padding-bottom: 0;
+        margin-bottom: 24px;
+        break-after: page;
+        page-break-after: always;
+      }
+      .chapter:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+      .book-cover, .callout, pre, .mermaid-wrap, table, blockquote {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
     }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-left">
-      <button type="button" class="icon-btn active" id="btn-toc" title="목차 열기/닫기">☰ 목차</button>
+      <button type="button" class="icon-btn active" id="btn-toc" title="목차 열기/닫기">☰ <span data-i18n="toc">목차</span></button>
       <div class="brand">
         <span>RepoAnatomy</span>
         <span class="badge">__REPO_SLUG__</span>
@@ -333,16 +660,17 @@
       </div>
     </div>
     <div class="topbar-right">
-      <button type="button" class="icon-btn active" id="btn-sync" title="본문 스크롤 시 오른쪽 코드를 자동 추적">⟳ 코드 자동 추적</button>
-      <button type="button" class="icon-btn active" id="btn-code" title="코드 패널 열기/닫기">&lt;/&gt; 코드 뷰어</button>
-      <button type="button" class="icon-btn" id="btn-theme" title="라이트/다크 테마 전환">◐ 테마</button>
+      <button type="button" class="icon-btn" id="btn-search" title="본문 및 코드 검색 (Ctrl+K / /)">⌕ <span data-i18n="search">검색</span> <span class="kbd">/</span></button>
+      <button type="button" class="icon-btn active" id="btn-sync" title="본문 스크롤 시 오른쪽 코드를 자동 추적">⟳ <span data-i18n="autoSync">코드 자동 추적</span></button>
+      <button type="button" class="icon-btn active" id="btn-code" title="코드 패널 열기/닫기">&lt;/&gt; <span data-i18n="codeViewer">코드 뷰어</span></button>
+      <button type="button" class="icon-btn" id="btn-theme" title="라이트/다크 테마 전환">◐ <span data-i18n="theme">테마</span></button>
     </div>
     <div class="progress-bar" id="progress-bar"></div>
   </header>
 
   <div class="shell">
     <aside class="toc-pane" id="toc-pane">
-      <div class="toc-title">Table of Contents</div>
+      <div class="toc-title" id="toc-title">Table of Contents</div>
       <nav id="toc-nav"></nav>
     </aside>
 
@@ -367,13 +695,13 @@
             <span id="code-range">인용을 클릭하거나 스크롤하세요</span>
           </div>
           <div style="display:flex;gap:6px;">
-            <button type="button" class="icon-btn" id="btn-prev-cite" title="이전 코드 인용으로 이동">← 이전</button>
-            <button type="button" class="icon-btn" id="btn-next-cite" title="다음 코드 인용으로 이동">다음 →</button>
+            <button type="button" class="icon-btn" id="btn-prev-cite" title="이전 코드 인용으로 이동 ([)">← 이전</button>
+            <button type="button" class="icon-btn" id="btn-next-cite" title="다음 코드 인용으로 이동 (])">다음 →</button>
           </div>
         </div>
       </div>
       <div class="code-body" id="code-body">
-        <div class="code-empty">
+        <div class="code-empty" id="code-empty">
           본문의 <code>파일:라인</code> 칩을 클릭하거나 본문을 아래로 스크롤하면,<br />
           실제 레포지토리 원본 코드가 이곳에 열리고 해당 줄이 하이라이트됩니다.
         </div>
@@ -388,6 +716,17 @@
     </div>
   </div>
 
+  <div class="search-backdrop" id="search-modal" role="dialog" aria-modal="true" aria-label="Search book and code">
+    <div class="search-dialog">
+      <div class="search-input-row">
+        <span style="color:var(--text-muted)">⌕</span>
+        <input type="text" class="search-input" id="search-input" placeholder="제목, 본문, 파일명 또는 코드 검색..." autocomplete="off" />
+        <span class="kbd">ESC</span>
+      </div>
+      <div class="search-results" id="search-results"></div>
+    </div>
+  </div>
+
   <script id="toc-data" type="application/json">__TOC_JSON__</script>
   <script id="meta-data" type="application/json">__META_JSON__</script>
   <script id="repo-files-data" type="application/json">__FILES_JSON__</script>
@@ -395,11 +734,122 @@
   <script>
     (() => {
       const tocData = JSON.parse(document.getElementById('toc-data').textContent || '[]');
+      const metaData = JSON.parse(document.getElementById('meta-data').textContent || '{}');
       const repoFiles = JSON.parse(document.getElementById('repo-files-data').textContent || '{}');
+
+      const rawLang = (metaData.profile && metaData.profile.language) || document.documentElement.lang || 'ko';
+      const uiLang = rawLang.toLowerCase().startsWith('en') ? 'en' : 'ko';
+
+      const I18N = {
+        ko: {
+          toc: '목차',
+          tocTitle: '목차',
+          tocTip: '목차 열기/닫기 (t)',
+          search: '검색',
+          searchTip: '본문 및 코드 검색 (Ctrl+K 또는 /)',
+          autoSync: '코드 자동 추적',
+          autoSyncTip: '본문 스크롤 시 오른쪽 코드를 자동 추적',
+          codeViewer: '코드 뷰어',
+          codeViewerTip: '코드 패널 열기/닫기 (c)',
+          theme: '테마',
+          themeTip: '라이트/다크 테마 전환',
+          splitterTip: '드래그하여 코드 뷰어 폭 조절',
+          copy: '복사',
+          copied: '복사됨',
+          copyRefTip: '현재 파일:라인 경로 복사',
+          prevCite: '← 이전',
+          prevCiteTip: '이전 코드 인용으로 이동 ([)',
+          nextCite: '다음 →',
+          nextCiteTip: '다음 코드 인용으로 이동 (])',
+          rangePrompt: '인용을 클릭하거나 스크롤하세요',
+          emptyCode: '본문의 <code>파일:라인</code> 칩을 클릭하거나 본문을 아래로 스크롤하면,<br />실제 레포지토리 원본 코드가 이곳에 열리고 해당 줄이 하이라이트됩니다.',
+          modalClose: '닫기 (ESC)',
+          mermaidZoom: '클릭하여 확대',
+          mermaidOffline: '오프라인 모드 (Mermaid 원문)',
+          searchPlaceholder: '제목, 본문, 파일명 또는 코드 검색...',
+          searchHint: '검색어를 입력하면 본문과 임베드된 소스 파일을 즉시 검색합니다. (↑↓ 이동, Enter 이동)',
+          searchNoResult: '일치하는 결과가 없습니다.',
+          searchGroupBook: '본문',
+          searchGroupCode: '소스 코드',
+          coverEyebrow: 'RepoAnatomy 코드베이스 가이드',
+          coverCommit: '커밋',
+          coverBranch: '브랜치',
+          coverProfile: '프로필',
+          coverGoal: '읽기 목표',
+          coverTopics: '보정된 사전 지식 수준',
+          statChapters: '챕터',
+          statCitations: '검증된 인용',
+          statFiles: '임베드된 파일',
+          statReadTime: '예상 읽기 시간',
+          readMinFmt: n => `약 ${n}분`,
+          chapterKicker: (i, n, m) => `CHAPTER ${i} / ${n} · 약 ${m}분`,
+          prevChapter: '← 이전 챕터',
+          nextChapter: '다음 챕터 →',
+          goals: {
+            full_deep_understanding: '전체 깊은 이해',
+            modify_specific_area: '특정 영역 수정',
+            architecture_overview: '아키텍처 개요',
+          },
+          levels: { none: '처음', concept: '개념', production: '실무' },
+        },
+        en: {
+          toc: 'TOC',
+          tocTitle: 'Table of Contents',
+          tocTip: 'Toggle Table of Contents (t)',
+          search: 'Search',
+          searchTip: 'Search book & embedded code (Ctrl+K or /)',
+          autoSync: 'Auto-Sync',
+          autoSyncTip: 'Automatically sync code viewer while scrolling',
+          codeViewer: 'Code',
+          codeViewerTip: 'Toggle Code Viewer (c)',
+          theme: 'Theme',
+          themeTip: 'Toggle Dark/Light Theme',
+          splitterTip: 'Drag to resize code viewer',
+          copy: 'Copy',
+          copied: 'Copied',
+          copyRefTip: 'Copy current file:line reference',
+          prevCite: '← Prev',
+          prevCiteTip: 'Previous citation ([)',
+          nextCite: 'Next →',
+          nextCiteTip: 'Next citation (])',
+          rangePrompt: 'Click a citation or scroll the book',
+          emptyCode: 'Click any <code>file:line</code> pill or scroll the guide<br />to inspect the verified source lines side-by-side.',
+          modalClose: 'Close (ESC)',
+          mermaidZoom: 'Click to zoom',
+          mermaidOffline: 'Offline mode (Mermaid source)',
+          searchPlaceholder: 'Search headings, prose, filenames, or source lines...',
+          searchHint: 'Type to search across chapters and embedded source files. (↑↓ select, Enter jump)',
+          searchNoResult: 'No matching results.',
+          searchGroupBook: 'Book',
+          searchGroupCode: 'Source Code',
+          coverEyebrow: 'RepoAnatomy Codebase Guide',
+          coverCommit: 'Commit',
+          coverBranch: 'Branch',
+          coverProfile: 'Profile',
+          coverGoal: 'Goal',
+          coverTopics: 'Calibrated Prerequisites',
+          statChapters: 'Chapters',
+          statCitations: 'Verified Citations',
+          statFiles: 'Embedded Files',
+          statReadTime: 'Est. Reading Time',
+          readMinFmt: n => `~${n} min`,
+          chapterKicker: (i, n, m) => `CHAPTER ${i} / ${n} · ~${m} min read`,
+          prevChapter: '← Previous Chapter',
+          nextChapter: 'Next Chapter →',
+          goals: {
+            full_deep_understanding: 'Full Deep Understanding',
+            modify_specific_area: 'Modify Specific Area',
+            architecture_overview: 'Architecture Overview',
+          },
+          levels: { none: 'none', concept: 'concept', production: 'production' },
+        },
+      };
+      const t = I18N[uiLang];
 
       const tocPane = document.getElementById('toc-pane');
       const tocNav = document.getElementById('toc-nav');
       const bookPane = document.getElementById('book-pane');
+      const bookInner = document.getElementById('book-inner');
       const codePane = document.getElementById('code-pane');
       const splitter = document.getElementById('splitter');
       const fileSelect = document.getElementById('file-select');
@@ -409,6 +859,7 @@
       const progressBar = document.getElementById('progress-bar');
 
       const btnToc = document.getElementById('btn-toc');
+      const btnSearch = document.getElementById('btn-search');
       const btnCode = document.getElementById('btn-code');
       const btnSync = document.getElementById('btn-sync');
       const btnTheme = document.getElementById('btn-theme');
@@ -416,14 +867,134 @@
       const btnPrevCite = document.getElementById('btn-prev-cite');
       const btnNextCite = document.getElementById('btn-next-cite');
 
+      // Apply localized UI labels
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (t[key]) el.textContent = t[key];
+      });
+      document.getElementById('toc-title').textContent = t.tocTitle;
+      btnToc.title = t.tocTip;
+      btnSearch.title = t.searchTip;
+      btnSync.title = t.autoSyncTip;
+      btnCode.title = t.codeViewerTip;
+      btnTheme.title = t.themeTip;
+      splitter.title = t.splitterTip;
+      btnCopyRef.textContent = t.copy;
+      btnCopyRef.title = t.copyRefTip;
+      btnPrevCite.textContent = t.prevCite;
+      btnPrevCite.title = t.prevCiteTip;
+      btnNextCite.textContent = t.nextCite;
+      btnNextCite.title = t.nextCiteTip;
+      codeRange.textContent = t.rangePrompt;
+      const codeEmptyEl = document.getElementById('code-empty');
+      if (codeEmptyEl) codeEmptyEl.innerHTML = t.emptyCode;
+      document.getElementById('diagram-modal-close').textContent = t.modalClose;
+      document.getElementById('search-input').placeholder = t.searchPlaceholder;
+
       let autoSync = true;
       let manualPauseUntil = 0;
       let currentFile = '';
-      let currentStart = 0;
-      let currentEnd = 0;
+      let currentRanges = [[1, 1]];
       let activePillIdx = -1;
 
       const pills = Array.from(document.querySelectorAll('.cite-pill'));
+      const chapters = Array.from(document.querySelectorAll('article.chapter'));
+      const fileKeys = Object.keys(repoFiles).sort();
+
+      function escHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      // 0. Render Book Cover Header + Chapter Kickers & Prev/Next Nav
+      (function renderBookCoverAndChapterNav() {
+        const meta = metaData.meta || {};
+        const prof = metaData.profile || {};
+        const stats = metaData.stats || {};
+        const totalReadMin = stats.read_minutes || chapters.reduce((acc, ch) => acc + (Number(ch.dataset.readMin) || 1), 0);
+
+        const cover = document.createElement('section');
+        cover.className = 'book-cover';
+
+        const chips = [];
+        if (meta.commit_short) {
+          chips.push(`<span class="cover-chip"><strong>${escHtml(t.coverCommit)}</strong>${escHtml(meta.commit_short)}</span>`);
+        }
+        if (meta.branch) {
+          chips.push(`<span class="cover-chip"><strong>${escHtml(t.coverBranch)}</strong>${escHtml(meta.branch)}</span>`);
+        }
+        if (prof.profile_id) {
+          chips.push(`<span class="cover-chip"><strong>${escHtml(t.coverProfile)}</strong>${escHtml(prof.profile_id)}</span>`);
+        }
+        if (prof.reading_goal) {
+          const goalLabel = (t.goals && t.goals[prof.reading_goal]) || prof.reading_goal;
+          chips.push(`<span class="cover-chip"><strong>${escHtml(t.coverGoal)}</strong>${escHtml(goalLabel)}</span>`);
+        }
+
+        let topicsHtml = '';
+        if (prof.topics && Object.keys(prof.topics).length > 0) {
+          const topicItems = Object.entries(prof.topics)
+            .sort((a, b) => (a[1].name || a[0]).localeCompare(b[1].name || b[0]))
+            .map(([key, info]) => {
+              const lvl = (info.calibrated_level || 'none').toLowerCase();
+              const cls = lvl === 'production' ? 'lvl-production' : (lvl === 'concept' ? 'lvl-concept' : 'lvl-none');
+              const lvlText = (t.levels && t.levels[lvl]) || lvl;
+              return `<span class="topic-badge"><span>${escHtml(info.name || key)}</span><span class="topic-lvl ${cls}">${escHtml(lvlText)}</span></span>`;
+            })
+            .join('');
+          topicsHtml = `
+            <div class="cover-topics-wrap">
+              <div class="cover-section-label">${escHtml(t.coverTopics)}</div>
+              <div class="cover-topics">${topicItems}</div>
+            </div>`;
+        }
+
+        cover.innerHTML = `
+          <div class="cover-eyebrow">${escHtml(t.coverEyebrow)}</div>
+          <div class="cover-title">${escHtml(meta.repo_slug || document.title)}</div>
+          ${meta.repo_path ? `<div class="cover-path">${escHtml(meta.repo_path)}</div>` : ''}
+          <div class="cover-meta-row">${chips.join('')}</div>
+          ${topicsHtml}
+          <div class="cover-stats">
+            <div class="stat-card"><div class="stat-val">${chapters.length}</div><div class="stat-lbl">${escHtml(t.statChapters)}</div></div>
+            <div class="stat-card"><div class="stat-val">${pills.length}</div><div class="stat-lbl">${escHtml(t.statCitations)}</div></div>
+            <div class="stat-card"><div class="stat-val">${fileKeys.length}</div><div class="stat-lbl">${escHtml(t.statFiles)}</div></div>
+            <div class="stat-card"><div class="stat-val">${escHtml(t.readMinFmt(totalReadMin))}</div><div class="stat-lbl">${escHtml(t.statReadTime)}</div></div>
+          </div>
+        `;
+        bookInner.prepend(cover);
+
+        chapters.forEach((ch, idx) => {
+          const readMin = Number(ch.dataset.readMin) || 1;
+          const kicker = document.createElement('div');
+          kicker.className = 'chapter-kicker';
+          kicker.textContent = t.chapterKicker(idx + 1, chapters.length, readMin);
+          ch.prepend(kicker);
+
+          if (chapters.length > 1) {
+            const nav = document.createElement('nav');
+            nav.className = 'chapter-nav';
+            if (idx > 0) {
+              const prevCh = chapters[idx - 1];
+              const prevBtn = document.createElement('button');
+              prevBtn.type = 'button';
+              prevBtn.className = 'chapter-nav-btn prev';
+              prevBtn.innerHTML = `<span class="chapter-nav-dir">${escHtml(t.prevChapter)}</span><span class="chapter-nav-title">${escHtml(prevCh.dataset.chapterTitle || ('Chapter ' + idx))}</span>`;
+              prevBtn.addEventListener('click', () => prevCh.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+              nav.appendChild(prevBtn);
+            }
+            if (idx + 1 < chapters.length) {
+              const nextCh = chapters[idx + 1];
+              const nextBtn = document.createElement('button');
+              nextBtn.type = 'button';
+              nextBtn.className = 'chapter-nav-btn next';
+              nextBtn.innerHTML = `<span class="chapter-nav-dir">${escHtml(t.nextChapter)}</span><span class="chapter-nav-title">${escHtml(nextCh.dataset.chapterTitle || ('Chapter ' + (idx + 2)))}</span>`;
+              nextBtn.addEventListener('click', () => nextCh.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+              nav.appendChild(nextBtn);
+            }
+            ch.appendChild(nav);
+          }
+        });
+      })();
 
       // 1. Build TOC
       tocData.forEach(item => {
@@ -446,7 +1017,6 @@
         const f = p.dataset.file;
         mentionCounts[f] = (mentionCounts[f] || 0) + 1;
       });
-      const fileKeys = Object.keys(repoFiles).sort();
       fileKeys.forEach(f => {
         const opt = document.createElement('option');
         opt.value = f;
@@ -454,62 +1024,157 @@
         fileSelect.appendChild(opt);
       });
 
-      // 3. Lightweight offline syntax highlighter
+      // 3. Single-pass offline syntax highlighter (never re-tokenizes emitted HTML tags)
       const KW_SET = new Set([
         'func','package','import','return','type','struct','interface','if','else','for','range','switch','case',
         'default','go','defer','select','chan','map','var','const','nil','true','false','error','break','continue',
         'def','class','from','as','async','await','with','try','except','finally','raise','yield','lambda','None','True','False',
         'function','export','let','public','private','protected','readonly','new','this','extends','implements','throw','catch',
-        'fn','pub','mod','use','impl','trait','enum','match','mut','ref','where','struct','unsafe','crate','self','Self',
-        'namespace','using','static','void','override','virtual','sealed','record','internal','abstract','string','int','bool'
+        'fn','pub','mod','use','impl','trait','enum','match','mut','ref','where','unsafe','crate','self','Self',
+        'namespace','using','static','void','override','virtual','sealed','record','internal','abstract','string','int','bool',
+        'SELECT','FROM','WHERE','INSERT','INTO','UPDATE','DELETE','CREATE','TABLE','JOIN','LEFT','RIGHT','INNER','GROUP','ORDER','BY','LIMIT','AND','OR','NOT','NULL'
       ]);
 
-      function escHtml(s) {
-        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const HASH_COMMENT_LANGS = new Set(['python','py','yaml','yml','toml','bash','sh','shell','dockerfile','makefile','ruby','rb']);
+      const DASH_COMMENT_LANGS = new Set(['sql','lua']);
+
+      const TOKEN_REGEX_CACHE = {};
+      function getTokenRegex(lang) {
+        const l = (lang || '').toLowerCase();
+        const style = HASH_COMMENT_LANGS.has(l)
+          ? 'hash'
+          : (DASH_COMMENT_LANGS.has(l) ? 'dash' : (l === 'rust' || l === 'rs' ? 'rust' : 'c'));
+        if (!TOKEN_REGEX_CACHE[style]) {
+          const strPat = style === 'rust'
+            ? `"(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])'|` + '`(?:\\\\.|[^`\\\\])*`'
+            : `"(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*'|` + '`(?:\\\\.|[^`\\\\])*`';
+          const comPat = style === 'hash'
+            ? `#[^\\n]*`
+            : (style === 'dash' ? `--[^\\n]*` : `\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/`);
+          const numPat = `\\b(?:0[xX][0-9a-fA-F_]+|\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)\\b`;
+          const idPat = `\\b[A-Za-z_][A-Za-z0-9_]*\\b`;
+          TOKEN_REGEX_CACHE[style] = new RegExp(`(${strPat})|(${comPat})|(${numPat})|(${idPat})`, 'g');
+        }
+        return TOKEN_REGEX_CACHE[style];
       }
 
       function highlightLine(raw, lang) {
-        const text = escHtml(raw);
-        // Line comments
-        const commentRe = (lang === 'python' || lang === 'yaml' || lang === 'toml' || lang === 'bash')
-          ? /(#.*)$/
-          : /(\/\/.*)$/;
-        let codePart = text;
-        let commentPart = '';
-        const cm = text.match(commentRe);
-        if (cm) {
-          // Avoid splitting inside string literals heuristically by counting quotes before match
-          const before = text.slice(0, cm.index);
-          const dq = (before.match(/&quot;|"/g) || []).length;
-          if (dq % 2 === 0) {
-            codePart = before;
-            commentPart = `<span class="tok-com">${cm[1]}</span>`;
+        if (!raw) return '';
+        const re = getTokenRegex(lang);
+        re.lastIndex = 0;
+        let out = '';
+        let last = 0;
+        let m;
+        while ((m = re.exec(raw)) !== null) {
+          if (m.index > last) {
+            out += escHtml(raw.slice(last, m.index));
           }
+          const tok = m[0];
+          if (m[1] !== undefined) {
+            out += `<span class="tok-str">${escHtml(tok)}</span>`;
+          } else if (m[2] !== undefined) {
+            out += `<span class="tok-com">${escHtml(tok)}</span>`;
+          } else if (m[3] !== undefined) {
+            out += `<span class="tok-num">${escHtml(tok)}</span>`;
+          } else if (m[4] !== undefined) {
+            if (KW_SET.has(tok)) {
+              out += `<span class="tok-kw">${escHtml(tok)}</span>`;
+            } else if (/^[A-Z][A-Za-z0-9_]+$/.test(tok)) {
+              out += `<span class="tok-type">${escHtml(tok)}</span>`;
+            } else {
+              out += escHtml(tok);
+            }
+          }
+          last = re.lastIndex;
         }
-        codePart = codePart.replace(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`[^`]*`)/g, '<span class="tok-str">$1</span>');
-        codePart = codePart.replace(/\b([A-Za-z_][A-Za-z0-9_]*)\b/g, (m) => {
-          if (KW_SET.has(m)) return `<span class="tok-kw">${m}</span>`;
-          if (/^[A-Z][A-Za-z0-9_]+$/.test(m)) return `<span class="tok-type">${m}</span>`;
-          return m;
-        });
-        codePart = codePart.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
-        return codePart + commentPart;
+        if (last < raw.length) {
+          out += escHtml(raw.slice(last));
+        }
+        return out;
       }
 
-      function renderFile(relPath, startLine, endLine, shouldScroll = true) {
+      // Highlight non-Mermaid fenced code blocks in book chapters + add hover Copy button
+      document.querySelectorAll('#book-inner pre > code').forEach(codeEl => {
+        if (codeEl.classList.contains('language-mermaid')) return;
+        const pre = codeEl.parentElement;
+        const rawText = codeEl.textContent || '';
+        const langMatch = (codeEl.className || '').match(/language-([A-Za-z0-9_+-]+)/);
+        const lang = langMatch ? langMatch[1] : 'text';
+        const lines = rawText.replace(/\r\n/g, '\n').split('\n');
+        // Trim trailing empty line added by markdown fenced blocks
+        if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
+        codeEl.innerHTML = lines.map(line => highlightLine(line, lang)).join('\n');
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'code-copy-btn';
+        copyBtn.textContent = t.copy;
+        copyBtn.addEventListener('click', () => {
+          navigator.clipboard?.writeText(rawText);
+          copyBtn.textContent = t.copied;
+          copyBtn.classList.add('copied');
+          setTimeout(() => {
+            copyBtn.textContent = t.copy;
+            copyBtn.classList.remove('copied');
+          }, 1200);
+        });
+        pre.appendChild(copyBtn);
+      });
+
+      // Multi-range helpers
+      function parsePillRanges(pill) {
+        const spec = (pill.dataset.ranges || '').trim();
+        const out = [];
+        if (spec) {
+          spec.split(',').forEach(part => {
+            const p = part.trim().replace(/^L/, '');
+            if (!p) return;
+            const segs = p.split('-');
+            const s = Number(segs[0]);
+            const e = segs.length > 1 ? Number(segs[1].replace(/^L/, '')) : s;
+            if (Number.isFinite(s) && s >= 1) {
+              out.push([s, Number.isFinite(e) && e >= s ? e : s]);
+            }
+          });
+        }
+        if (out.length === 0) {
+          const s = Number(pill.dataset.start) || 1;
+          const e = Number(pill.dataset.end) || s;
+          out.push([s, Math.max(s, e)]);
+        }
+        return out;
+      }
+
+      function formatRangesDisplay(ranges, totalLines) {
+        const text = ranges.map(([s, e]) => (e > s ? `L${s}–${e}` : `L${s}`)).join(', ');
+        return `${text} / ${totalLines}`;
+      }
+
+      function formatRangesCopy(file, ranges) {
+        const text = ranges.map(([s, e]) => (e > s ? `${s}-${e}` : `${s}`)).join(',');
+        return `${file}:${text}`;
+      }
+
+      function renderFile(relPath, rangesOrStart, endLine, shouldScroll = true) {
         const f = repoFiles[relPath];
         if (!f) return;
 
+        let ranges;
+        if (Array.isArray(rangesOrStart)) {
+          ranges = rangesOrStart.length > 0 ? rangesOrStart : [[1, 1]];
+        } else {
+          const s = Number(rangesOrStart) || 1;
+          const e = Number(endLine) || s;
+          ranges = [[s, Math.max(s, e)]];
+        }
+
         const sameFile = (currentFile === relPath);
         currentFile = relPath;
-        currentStart = startLine || 1;
-        currentEnd = endLine || currentStart;
+        currentRanges = ranges;
 
         fileSelect.value = relPath;
         codeLang.textContent = f.lang;
-        codeRange.textContent = currentEnd > currentStart
-          ? `L${currentStart}–${currentEnd} / ${f.lines.length}`
-          : `L${currentStart} / ${f.lines.length}`;
+        codeRange.textContent = formatRangesDisplay(ranges, f.lines.length);
 
         if (!sameFile) {
           const frag = document.createDocumentFragment();
@@ -525,12 +1190,18 @@
           codeBody.appendChild(frag);
         }
 
-        // Update highlight band
+        // Highlight all matching ranges simultaneously
         const rows = codeBody.children;
         let firstHl = null;
         for (let i = 0; i < rows.length; i++) {
           const ln = i + 1;
-          const active = ln >= currentStart && ln <= currentEnd;
+          let active = false;
+          for (let r = 0; r < ranges.length; r++) {
+            if (ln >= ranges[r][0] && ln <= ranges[r][1]) {
+              active = true;
+              break;
+            }
+          }
           rows[i].classList.toggle('hl', active);
           if (active && !firstHl) firstHl = rows[i];
         }
@@ -549,7 +1220,7 @@
         if (codePane.classList.contains('collapsed')) {
           toggleCodePane(true);
         }
-        renderFile(pill.dataset.file, Number(pill.dataset.start), Number(pill.dataset.end), true);
+        renderFile(pill.dataset.file, parsePillRanges(pill), null, true);
         if (scrollBook) {
           pill.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
@@ -564,27 +1235,26 @@
 
       fileSelect.addEventListener('change', () => {
         manualPauseUntil = Date.now() + 5000;
-        renderFile(fileSelect.value, 1, 1, true);
+        renderFile(fileSelect.value, [[1, 1]], null, true);
       });
 
-      btnPrevCite.addEventListener('click', () => {
+      function stepCitation(delta) {
+        if (pills.length === 0) return;
         manualPauseUntil = Date.now() + 4000;
-        const next = activePillIdx > 0 ? activePillIdx - 1 : 0;
+        const base = activePillIdx < 0 ? 0 : activePillIdx + delta;
+        const next = Math.max(0, Math.min(pills.length - 1, base));
         activatePill(next, true);
-      });
-      btnNextCite.addEventListener('click', () => {
-        manualPauseUntil = Date.now() + 4000;
-        const next = activePillIdx + 1 < pills.length ? activePillIdx + 1 : pills.length - 1;
-        activatePill(next, true);
-      });
+      }
+
+      btnPrevCite.addEventListener('click', () => stepCitation(-1));
+      btnNextCite.addEventListener('click', () => stepCitation(1));
+
       btnCopyRef.addEventListener('click', () => {
         if (!currentFile) return;
-        const ref = currentEnd > currentStart
-          ? `${currentFile}:${currentStart}-${currentEnd}`
-          : `${currentFile}:${currentStart}`;
+        const ref = formatRangesCopy(currentFile, currentRanges);
         navigator.clipboard?.writeText(ref);
-        btnCopyRef.textContent = '복사됨';
-        setTimeout(() => { btnCopyRef.textContent = '복사'; }, 1200);
+        btnCopyRef.textContent = t.copied;
+        setTimeout(() => { btnCopyRef.textContent = t.copy; }, 1200);
       });
 
       // 4. Scroll spy for TOC + reading progress + Auto-Sync Code Viewer
@@ -632,7 +1302,7 @@
         });
       });
 
-      // 5. Panel toggles & draggable splitter
+      // 5. Panel toggles, theme sync & draggable splitter
       function toggleCodePane(forceOpen) {
         const open = typeof forceOpen === 'boolean' ? forceOpen : codePane.classList.contains('collapsed');
         codePane.classList.toggle('collapsed', !open);
@@ -640,26 +1310,24 @@
         btnCode.classList.toggle('active', open);
       }
 
-      btnToc.addEventListener('click', () => {
+      function toggleTocPane() {
         const hidden = tocPane.classList.toggle('collapsed');
         btnToc.classList.toggle('active', !hidden);
-      });
+      }
+
+      btnToc.addEventListener('click', toggleTocPane);
       btnCode.addEventListener('click', () => toggleCodePane());
       btnSync.addEventListener('click', () => {
         autoSync = !autoSync;
         btnSync.classList.toggle('active', autoSync);
       });
-      btnTheme.addEventListener('click', () => {
-        const cur = document.documentElement.getAttribute('data-theme');
-        const next = cur === 'dark' ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        localStorage.setItem('repo-anatomy-theme', next);
-      });
 
-      const savedTheme = localStorage.getItem('repo-anatomy-theme');
-      if (savedTheme === 'light' || savedTheme === 'dark') {
-        document.documentElement.setAttribute('data-theme', savedTheme);
-      }
+      try {
+        const savedTheme = localStorage.getItem('repo-anatomy-theme');
+        if (savedTheme === 'light' || savedTheme === 'dark') {
+          document.documentElement.setAttribute('data-theme', savedTheme);
+        }
+      } catch (_) {}
 
       // Draggable splitter
       let dragging = false;
@@ -685,29 +1353,42 @@
       if (pills.length > 0) {
         activatePill(0, false);
       } else if (fileKeys.length > 0) {
-        renderFile(fileKeys[0], 1, 1, false);
+        renderFile(fileKeys[0], [[1, 1]], null, false);
       }
 
-      // 7. Upgrade ```mermaid blocks + lightbox modal
+      // 7. Upgrade ```mermaid blocks + <Generic> sanitization + Dark/Light Theme Sync + Lightbox
       const modal = document.getElementById('diagram-modal');
       const modalSvg = document.getElementById('diagram-modal-svg');
       const modalClose = document.getElementById('diagram-modal-close');
       const closeModal = () => modal.classList.remove('open');
       modalClose.addEventListener('click', closeModal);
       modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
-      window.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+      function sanitizeMermaidSrc(src) {
+        let s = src || '';
+        // Escape <TypeName> generics while keeping <br>, <br/>, <br />, Mermaid arrows (<--), and UML <<stereotypes>>.
+        const re = /(^|[^<])<(?!\/?br\s*\/?>)(\/?[A-Za-z_][^<>\n]*?)>/gi;
+        for (let i = 0; i < 6; i++) {
+          const next = s.replace(re, '$1&lt;$2&gt;');
+          if (next === s) break;
+          s = next;
+        }
+        return s;
+      }
 
       const mermaidPres = Array.from(document.querySelectorAll('pre > code.language-mermaid'));
       mermaidPres.forEach(codeEl => {
         const pre = codeEl.parentElement;
+        const rawSrc = codeEl.textContent || '';
         const wrap = document.createElement('div');
         wrap.className = 'mermaid-wrap';
         const hint = document.createElement('span');
         hint.className = 'mermaid-hint';
-        hint.textContent = '클릭하여 확대';
+        hint.textContent = t.mermaidZoom;
         const div = document.createElement('div');
         div.className = 'mermaid';
-        div.textContent = codeEl.textContent;
+        div.dataset.mermaidSrc = rawSrc;
+        div.textContent = sanitizeMermaidSrc(rawSrc);
         wrap.appendChild(hint);
         wrap.appendChild(div);
         wrap.addEventListener('click', () => {
@@ -719,19 +1400,266 @@
         pre.replaceWith(wrap);
       });
 
+      let mermaidApi = null;
+      async function renderMermaidDiagrams() {
+        if (!mermaidApi) return;
+        const theme = document.documentElement.getAttribute('data-theme') === 'light' ? 'default' : 'dark';
+        mermaidApi.initialize({
+          startOnLoad: false,
+          theme,
+          securityLevel: 'antiscript',
+          htmlLabels: true,
+          flowchart: { htmlLabels: true },
+        });
+        const nodes = Array.from(document.querySelectorAll('.mermaid'));
+        for (const el of nodes) {
+          el.removeAttribute('data-processed');
+          el.innerHTML = '';
+          el.textContent = sanitizeMermaidSrc(el.dataset.mermaidSrc || '');
+          try {
+            await mermaidApi.run({ nodes: [el] });
+          } catch (_) {
+            // Keep sanitized source visible if a single diagram has syntax issues
+          }
+        }
+      }
+
+      btnTheme.addEventListener('click', () => {
+        const cur = document.documentElement.getAttribute('data-theme');
+        const next = cur === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('repo-anatomy-theme', next); } catch (_) {}
+        renderMermaidDiagrams();
+      });
+
       if (mermaidPres.length > 0) {
         import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs')
           .then(({ default: mermaid }) => {
-            const theme = document.documentElement.getAttribute('data-theme') === 'light' ? 'default' : 'dark';
-            mermaid.initialize({ startOnLoad: false, theme, securityLevel: 'loose' });
-            return mermaid.run({ querySelector: '.mermaid' });
+            mermaidApi = mermaid;
+            return renderMermaidDiagrams();
           })
           .catch(() => {
             document.querySelectorAll('.mermaid-hint').forEach(el => {
-              el.textContent = '오프라인 모드 (Mermaid 원문)';
+              el.textContent = t.mermaidOffline;
             });
           });
       }
+
+      // 8. In-Book & Embedded Code Search Modal (Ctrl+K / /)
+      const searchModal = document.getElementById('search-modal');
+      const searchInput = document.getElementById('search-input');
+      const searchResultsEl = document.getElementById('search-results');
+
+      const bookSearchIndex = [];
+      chapters.forEach((ch, chIdx) => {
+        const chTitle = ch.dataset.chapterTitle || `Chapter ${chIdx + 1}`;
+        ch.querySelectorAll('h1, h2, h3, p, li, td').forEach(el => {
+          const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+          if (text.length < 2) return;
+          bookSearchIndex.push({
+            el,
+            tag: el.tagName.toLowerCase(),
+            chapter: chTitle,
+            text,
+            lower: text.toLowerCase(),
+          });
+        });
+      });
+
+      let currentHits = [];
+      let selectedHitIdx = 0;
+
+      function highlightMatch(text, query) {
+        const lower = text.toLowerCase();
+        const idx = lower.indexOf(query);
+        if (idx < 0) return escHtml(text);
+        const start = Math.max(0, idx - 36);
+        const end = Math.min(text.length, idx + query.length + 72);
+        const prefix = start > 0 ? '…' : '';
+        const suffix = end < text.length ? '…' : '';
+        const before = escHtml(text.slice(start, idx));
+        const match = escHtml(text.slice(idx, idx + query.length));
+        const after = escHtml(text.slice(idx + query.length, end));
+        return `${prefix}${before}<mark>${match}</mark>${after}${suffix}`;
+      }
+
+      function executeHit(hit) {
+        closeSearch();
+        if (hit.kind === 'book') {
+          hit.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          hit.el.classList.remove('jump-flash');
+          void hit.el.offsetWidth;
+          hit.el.classList.add('jump-flash');
+        } else if (hit.kind === 'code') {
+          manualPauseUntil = Date.now() + 5000;
+          if (codePane.classList.contains('collapsed')) toggleCodePane(true);
+          renderFile(hit.file, [[hit.line, hit.line]], null, true);
+        }
+      }
+
+      function updateSearchSelection() {
+        const items = searchResultsEl.querySelectorAll('.search-item');
+        items.forEach((el, i) => {
+          const active = i === selectedHitIdx;
+          el.classList.toggle('active', active);
+          if (active) el.scrollIntoView({ block: 'nearest' });
+        });
+      }
+
+      function runSearch(rawQuery) {
+        const q = rawQuery.trim().toLowerCase();
+        currentHits = [];
+        selectedHitIdx = 0;
+        if (!q) {
+          searchResultsEl.innerHTML = `<div class="search-empty">${escHtml(t.searchHint)}</div>`;
+          return;
+        }
+
+        const bookHits = [];
+        for (let i = 0; i < bookSearchIndex.length && bookHits.length < 25; i++) {
+          const item = bookSearchIndex[i];
+          if (item.lower.includes(q)) {
+            bookHits.push({ kind: 'book', ...item });
+          }
+        }
+
+        const codeHits = [];
+        for (let i = 0; i < fileKeys.length && codeHits.length < 25; i++) {
+          const path = fileKeys[i];
+          const f = repoFiles[path];
+          if (path.toLowerCase().includes(q)) {
+            codeHits.push({ kind: 'code', file: path, line: 1, text: f.lines[0] || '' });
+            if (codeHits.length >= 25) break;
+          }
+          for (let ln = 0; ln < f.lines.length && codeHits.length < 25; ln++) {
+            if (f.lines[ln].toLowerCase().includes(q)) {
+              codeHits.push({ kind: 'code', file: path, line: ln + 1, text: f.lines[ln].trim() });
+            }
+          }
+        }
+
+        if (bookHits.length === 0 && codeHits.length === 0) {
+          searchResultsEl.innerHTML = `<div class="search-empty">${escHtml(t.searchNoResult)}</div>`;
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        const appendGroup = (title, list) => {
+          if (list.length === 0) return;
+          const hdr = document.createElement('div');
+          hdr.className = 'search-group-title';
+          hdr.textContent = `${title} (${list.length})`;
+          frag.appendChild(hdr);
+          list.forEach(hit => {
+            const idx = currentHits.length;
+            currentHits.push(hit);
+            const row = document.createElement('div');
+            row.className = 'search-item' + (idx === 0 ? ' active' : '');
+            if (hit.kind === 'book') {
+              const isHeading = hit.tag === 'h1' || hit.tag === 'h2' || hit.tag === 'h3';
+              row.innerHTML = `
+                <div class="search-item-head">
+                  <span>${isHeading ? highlightMatch(hit.text, q) : escHtml(hit.chapter)}</span>
+                  <span class="search-item-meta">${escHtml(hit.tag.toUpperCase())}</span>
+                </div>
+                ${isHeading ? `<div class="search-snippet">${escHtml(hit.chapter)}</div>` : `<div class="search-snippet">${highlightMatch(hit.text, q)}</div>`}
+              `;
+            } else {
+              row.innerHTML = `
+                <div class="search-item-head">
+                  <span>${highlightMatch(hit.file, q)}</span>
+                  <span class="search-item-meta">L${hit.line}</span>
+                </div>
+                <div class="search-snippet mono">${highlightMatch(hit.text, q)}</div>
+              `;
+            }
+            row.addEventListener('click', () => executeHit(hit));
+            row.addEventListener('mouseenter', () => {
+              selectedHitIdx = idx;
+              updateSearchSelection();
+            });
+            frag.appendChild(row);
+          });
+        };
+
+        appendGroup(t.searchGroupBook, bookHits);
+        appendGroup(t.searchGroupCode, codeHits);
+        searchResultsEl.innerHTML = '';
+        searchResultsEl.appendChild(frag);
+      }
+
+      function openSearch() {
+        searchModal.classList.add('open');
+        searchInput.focus();
+        searchInput.select();
+        runSearch(searchInput.value);
+      }
+
+      function closeSearch() {
+        searchModal.classList.remove('open');
+      }
+
+      btnSearch.addEventListener('click', openSearch);
+      searchModal.addEventListener('click', e => { if (e.target === searchModal) closeSearch(); });
+      searchInput.addEventListener('input', () => runSearch(searchInput.value));
+      searchInput.addEventListener('keydown', e => {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (currentHits.length > 0) {
+            selectedHitIdx = (selectedHitIdx + 1) % currentHits.length;
+            updateSearchSelection();
+          }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (currentHits.length > 0) {
+            selectedHitIdx = (selectedHitIdx - 1 + currentHits.length) % currentHits.length;
+            updateSearchSelection();
+          }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (currentHits[selectedHitIdx]) executeHit(currentHits[selectedHitIdx]);
+        }
+      });
+
+      // 9. Global Keyboard Shortcuts
+      function isTypingTarget(el) {
+        if (!el) return false;
+        const tag = el.tagName;
+        return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+      }
+
+      window.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          if (searchModal.classList.contains('open')) closeSearch();
+          if (modal.classList.contains('open')) closeModal();
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if (searchModal.classList.contains('open')) closeSearch();
+          else openSearch();
+          return;
+        }
+        if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (searchModal.classList.contains('open') || modal.classList.contains('open')) return;
+
+        if (e.key === '/') {
+          e.preventDefault();
+          openSearch();
+        } else if (e.key === '[') {
+          e.preventDefault();
+          stepCitation(-1);
+        } else if (e.key === ']') {
+          e.preventDefault();
+          stepCitation(1);
+        } else if (e.key === 't' || e.key === 'T') {
+          e.preventDefault();
+          toggleTocPane();
+        } else if (e.key === 'c' || e.key === 'C') {
+          e.preventDefault();
+          toggleCodePane();
+        }
+      });
     })();
   </script>
 </body>
