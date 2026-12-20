@@ -25,7 +25,7 @@ Regenerate a tailored guide for a **new `reader_profile`** while reusing 100% of
    - Call `run_workflow`:
      - `ScriptPath`: `"<PLUGIN_ROOT>/skills/repo-anatomy/scripts/workflow_deep_dive.py"`
      - `Description`: `"RepoAnatomy Re-Edit: Calibrated prerequisite research"`
-     - `Args`: `{"run_dir": "<run_dir>", "repo_path": "<repo_path>", "profile_id": "<new_profile_id>", "prereqs_only": true}`
+     - `Args`: `{"run_dir": "<run_dir>", "repo_path": "<repo_path>", "profile_id": "<new_profile_id>", "prereqs_only": true, "cli_bin": "<PLUGIN_ROOT>/bin/repo-anatomy-cli (or repo-anatomy-cli.exe on Windows)"}`
 4. **Re-synthesize, verify citations, and blind-audit** (Phase 4–5):
    - Call `run_workflow`:
      - `ScriptPath`: `"<PLUGIN_ROOT>/skills/repo-anatomy/scripts/workflow_synthesize.py"`
@@ -40,4 +40,4 @@ Regenerate a tailored guide for a **new `reader_profile`** while reusing 100% of
          "max_audit_rounds": 2
        }
        ```
-5. **Deliver**: Return clickable `file://` links to the new `BOOK.html`, `GUIDE.md`, `chapters/`, and `05_audit_log.json`, plus citation and blind audit results.
+5. **Deliver**: Return clickable `file://` links to the new `BOOK.html`, `GUIDE.md`, `chapters/`, `04_blueprint.json`, and `05_audit_log.json`, plus citation, `lint-guide`, fidelity audit, and blind audit results.

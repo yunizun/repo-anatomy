@@ -1,9 +1,10 @@
 """Phase 1: RepoAnatomy Recon workflow.
 
 Reads deterministic Phase 0 static analysis outputs (00_static/*.json),
-inspects key entrypoints/hubs via repo-anatomy-analyst, and writes
-analysis/01_recon.json with 80/20 module clusters, prerequisites (with
-calibration quiz candidates), and 3-5 representative execution scenarios.
+inspects key docs/entrypoints/hubs via repo-anatomy-analyst, and writes
+analysis/01_recon.json with core constraints, 80/20 module clusters,
+prerequisites (with dependency_names and calibration quiz candidates),
+and 3-5 representative execution scenarios.
 """
 
 import json
@@ -38,7 +39,12 @@ def compact_static_digest() -> str:
         "tree_stats": {
             "total_files": tree.get("total_files", 0),
             "total_loc": tree.get("total_loc", 0),
+            "prod_files": tree.get("prod_files", 0),
+            "prod_loc": tree.get("prod_loc", 0),
+            "test_files": tree.get("test_files", 0),
+            "test_loc": tree.get("test_loc", 0),
             "languages": tree.get("languages", {}),
+            "key_docs": tree.get("key_docs", [])[:20],
             "top_directories": tree.get("top_directories", [])[:35],
             "entrypoint_candidates": tree.get("entrypoint_candidates", [])[:25],
         },
@@ -60,6 +66,7 @@ RECON_SCHEMA = {
     "type": "object",
     "required": [
         "project_summary",
+        "core_constraints",
         "system_boundaries",
         "module_clusters",
         "prerequisites",
@@ -67,6 +74,10 @@ RECON_SCHEMA = {
     ],
     "properties": {
         "project_summary": {"type": "string"},
+        "core_constraints": {
+            "type": "array",
+            "items": {"type": "string"},
+        },
         "system_boundaries": {
             "type": "object",
             "required": ["inputs", "outputs", "external_systems"],
@@ -100,6 +111,7 @@ RECON_SCHEMA = {
                     "id",
                     "name",
                     "category",
+                    "dependency_names",
                     "why_needed",
                     "usage_files",
                     "quiz_question",
@@ -110,6 +122,7 @@ RECON_SCHEMA = {
                     "id": {"type": "string"},
                     "name": {"type": "string"},
                     "category": {"type": "string", "enum": ["domain", "library", "paradigm"]},
+                    "dependency_names": {"type": "array", "items": {"type": "string"}},
                     "why_needed": {"type": "string"},
                     "usage_files": {"type": "array", "items": {"type": "string"}},
                     "quiz_question": {"type": "string"},
@@ -144,19 +157,22 @@ else:
     digest_text = compact_static_digest()
     prompt = f"""Perform Phase 1 Recon for RepoAnatomy on target repository: {repo_path}
 
-You are given deterministic Phase 0 static analysis facts below (tree_stats, manifests, AST hub files, internal edges, external library usage, git churn/co-change signals).
+You are given deterministic Phase 0 static analysis facts below (tree_stats including prod/test split and key_docs, manifests, AST hub files, internal edges, external library usage, git churn/co-change signals).
 
 Instructions:
-1. Read the repository README (if present) and 2-5 highest-signal entrypoints/hub files using `read_file` under `{repo_path}` to confirm real boundaries and avoid guessing from filenames.
-2. Partition the codebase into 4-10 cohesive `module_clusters` using the 80/20 density principle:
+1. Read the repository README / architecture docs / schemas listed in `key_docs` (if present) and 2-5 highest-signal entrypoints/hub files using `read_file` under `{repo_path}` to confirm real boundaries and design rationale without guessing from filenames.
+2. Identify 2-4 `core_constraints`: the real physical, memory, concurrency, security, protocol, legal, or operational forces that explain WHY this codebase is shaped the way it is.
+3. Partition the codebase into 4-10 cohesive `module_clusters` using the 80/20 density principle:
    - `core` (top ~20%): skeleton, primary domain models, core state/control flow, key abstractions.
    - `pattern`: repetitive handlers/adapters/plugins where explaining ONE `representative_file` deeply and indexing `sibling_files` in a table is better than repeating boilerplate.
    - `peripheral`: utilities, scripts, configs, or secondary glue.
-   Use clean kebab-case `id` values.
-3. Identify 4-8 essential `prerequisites` (`domain`, `library`, or `paradigm`) that a reader MUST understand to follow this repository.
+   Use clean kebab-case `id` values and readable human `name` values (without `[Core]`/`[Pattern]` prefixes).
+4. Identify 4-8 essential `prerequisites` (`domain`, `library`, or `paradigm`) that a reader MUST understand to follow this repository.
+   - Populate `dependency_names` with exact manifest package/module names from `manifests`/`lib_usage` if tied to external dependencies (or `[]` for pure domain/paradigm concepts).
+   - Populate `usage_files` with 2-5 real repo-relative paths where this prerequisite actually manifests.
    - Include a crisp 1-question conceptual calibration check (`quiz_question`, 3 concise `quiz_options`, and 0-based `quiz_answer_index`) testing a principle this repo actually relies on (not trivia).
-4. Select 3-5 representative end-to-end `scenarios` spanning primary user/system flows from a real `entry_file` to final output or storage.
-5. Keep all file paths repo-relative. Never modify any file.
+5. Select 3-5 representative end-to-end `scenarios` spanning distinct primary user/system flows from a real `entry_file` to final output or storage (avoid picking two scenarios that trace almost identical lifecycles).
+6. Keep all file paths repo-relative. Never modify any file.
 
 Phase 0 Static Facts Digest:
 ```json
@@ -176,6 +192,7 @@ Phase 0 Static Facts Digest:
 
 summary = {
     "recon_path": str(recon_path),
+    "core_constraints": len(recon.get("core_constraints", [])),
     "module_clusters": len(recon.get("module_clusters", [])),
     "prerequisites": [
         {"id": p["id"], "name": p["name"], "category": p["category"]}

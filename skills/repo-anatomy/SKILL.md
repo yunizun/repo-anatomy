@@ -81,15 +81,16 @@ Do this interactively in the main conversation (`run_workflow` cannot prompt the
 1. Run `workflow_deep_dive.py` via `run_workflow`:
    - `ScriptPath`: `"<PLUGIN_ROOT>/skills/repo-anatomy/scripts/workflow_deep_dive.py"`
    - `Description`: `"RepoAnatomy Phase 3: Parallel module dissection, E2E traces, and prerequisite research"`
-   - `Args`: `{"run_dir": "<run_dir>", "repo_path": "<repo_path>", "profile_id": "<profile_id>"}`
+   - `Args`: `{"run_dir": "<run_dir>", "repo_path": "<repo_path>", "profile_id": "<profile_id>", "cli_bin": "<CLI_BIN>"}`
 2. Wait for completion. Inspect the printed JSON summary:
    - If `error_count > 0`, re-run `workflow_deep_dive.py` once (completed items are cached automatically and only failed items re-run). If errors still remain, report them clearly before continuing.
+   - Check `citation_gate` to confirm Phase 3 notes have 0 invalid citations (automatic repair runs inside the workflow).
 
-### Phase 4–5: 교과서 편집, 근거 검증 & 블라인드 감사 (Synthesis & Audit)
+### Phase 4–5: 블루프린트 설계, 장별 집필, 근거·린트 검증 & 듀얼 감사 (Synthesis & Audit)
 
 1. Run `workflow_synthesize.py` via `run_workflow`:
    - `ScriptPath`: `"<PLUGIN_ROOT>/skills/repo-anatomy/scripts/workflow_synthesize.py"`
-   - `Description`: `"RepoAnatomy Phase 4-5: Textbook synthesis, citation check, and blind persona audit"`
+   - `Description`: `"RepoAnatomy Phase 4-5: Blueprint, fresh-context authoring, deterministic lint, and dual-lens audit"`
    - `Args`:
      ```json
      {
@@ -108,6 +109,7 @@ Report concisely to the user with clickable `file://` links:
 - Interactive code-synced book: `<run_dir>/profiles/<profile_id>/04_guide/BOOK.html`
 - Combined markdown guide: `<run_dir>/profiles/<profile_id>/04_guide/GUIDE.md`
 - Chapters folder: `<run_dir>/profiles/<profile_id>/04_guide/chapters/`
+- Book blueprint: `<run_dir>/profiles/<profile_id>/04_blueprint.json`
 - Audit log: `<run_dir>/profiles/<profile_id>/05_audit_log.json`
-- Verification metrics: valid/total `file:line` citations, broken markdown count, blind audit pass/fail status, rounds run, and any unresolved warnings.
+- Verification metrics: valid/total `file:line` citations, broken markdown count, `lint-guide` errors/warnings, grounded fidelity & blind audit pass/fail status, rounds run, copy-edit polish pass, and any unresolved warnings.
 - Mention that `/repo-anatomy-reedit` can regenerate the guide for a different reader profile without re-dissecting the codebase.
