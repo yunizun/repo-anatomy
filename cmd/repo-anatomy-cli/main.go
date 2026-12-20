@@ -24,6 +24,8 @@ func main() {
 		runVerifyCmd(os.Args[2:])
 	case "fix-markdown":
 		runFixMarkdownCmd(os.Args[2:])
+	case "lint-guide":
+		runLintGuideCmd(os.Args[2:])
 	case "render-book":
 		runRenderBookCmd(os.Args[2:])
 	case "-h", "--help", "help":
@@ -42,6 +44,7 @@ Usage:
   repo-anatomy-cli scan <repo-path> [--out <dir>] [--max-files N] [--git-commits N]
   repo-anatomy-cli verify-citations <repo-path> <markdown-file-or-dir> [--out <json>] [--no-fail]
   repo-anatomy-cli fix-markdown <markdown-file-or-dir> [--check] [--out <json>]
+  repo-anatomy-cli lint-guide <repo-path> <markdown-file-or-dir> [--out <json>] [--no-fail]
   repo-anatomy-cli render-book <repo-path> <guide-dir> [--out <BOOK.html>] [--meta <meta.json>] [--profile <reader_profile.json>]
 `)
 }
@@ -163,6 +166,54 @@ func runFixMarkdownCmd(args []string) {
 	_ = enc.Encode(report)
 
 	if report.RemainingBrokenSpans > 0 {
+		os.Exit(2)
+	}
+}
+
+func runLintGuideCmd(args []string) {
+	fs := flag.NewFlagSet("lint-guide", flag.ExitOnError)
+	outJSON := fs.String("out", "", "optional path to write JSON report")
+	noFail := fs.Bool("no-fail", false, "exit 0 even when lint errors are found")
+
+	var positionals []string
+	var flagArgs []string
+	for i := 0; i < len(args); i++ {
+		if len(args[i]) > 0 && args[i][0] == '-' {
+			flagArgs = append(flagArgs, args[i])
+			if (args[i] == "--out" || args[i] == "-out") && i+1 < len(args) {
+				i++
+				flagArgs = append(flagArgs, args[i])
+			}
+		} else {
+			positionals = append(positionals, args[i])
+		}
+	}
+	if err := fs.Parse(flagArgs); err != nil {
+		os.Exit(1)
+	}
+	positionals = append(positionals, fs.Args()...)
+	if len(positionals) < 2 {
+		fmt.Fprintln(os.Stderr, "error: <repo-path> and <markdown-file-or-dir> are required")
+		os.Exit(1)
+	}
+
+	report, err := verify.LintGuide(positionals[0], positionals[1])
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "lint-guide failed: %v\n", err)
+		os.Exit(1)
+	}
+	if *outJSON != "" {
+		if err := verify.WriteLintReport(*outJSON, report); err != nil {
+			fmt.Fprintf(os.Stderr, "write report failed: %v\n", err)
+			os.Exit(1)
+		}
+	}
+
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	_ = enc.Encode(report)
+
+	if report.ErrorCount > 0 && !*noFail {
 		os.Exit(2)
 	}
 }
