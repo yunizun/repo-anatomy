@@ -15,6 +15,7 @@ type FileInfo struct {
 	Lang     string `json:"lang"`
 	LOC      int    `json:"loc"`
 	SizeByte int64  `json:"size_bytes"`
+	IsTest   bool   `json:"is_test,omitempty"`
 }
 
 // LangStat aggregates file count and LOC for a language.
@@ -41,19 +42,29 @@ type EntrypointCandidate struct {
 type TreeStats struct {
 	TotalFiles           int                   `json:"total_files"`
 	TotalLOC             int                   `json:"total_loc"`
+	ProdFiles            int                   `json:"prod_files"`
+	ProdLOC              int                   `json:"prod_loc"`
+	TestFiles            int                   `json:"test_files"`
+	TestLOC              int                   `json:"test_loc"`
 	Truncated            bool                  `json:"truncated"`
 	Languages            map[string]LangStat   `json:"languages"`
 	TopDirectories       []DirStat             `json:"top_directories"`
 	EntrypointCandidates []EntrypointCandidate `json:"entrypoint_candidates"`
+	KeyDocs              []string              `json:"key_docs,omitempty"`
 }
 
 var skipDirs = map[string]bool{
 	".git": true, ".hg": true, ".svn": true,
 	"node_modules": true, "vendor": true, "target": true,
-	"dist": true, "build": true, "out": true, "bin": true, "obj": true,
+	"dist": true, "build": true, "out": true, "obj": true,
 	".venv": true, "venv": true, "__pycache__": true, ".mypy_cache": true,
 	".pytest_cache": true, ".next": true, ".nuxt": true, ".cache": true,
 	".idea": true, ".vscode": true, "coverage": true,
+}
+
+var buildParentDirs = map[string]bool{
+	"build": true, "dist": true, "out": true, "obj": true,
+	"target": true, ".venv": true, "venv": true,
 }
 
 var extToLang = map[string]string{
@@ -144,7 +155,11 @@ func DiscoverFiles(repoRoot string, maxFiles int) ([]string, bool, error) {
 				return nil
 			}
 			if d.IsDir() {
-				if skipDirs[d.Name()] {
+				if path == repoRoot {
+					return nil
+				}
+				rel, err := filepath.Rel(repoRoot, path)
+				if err == nil && shouldSkipRelPath(filepath.ToSlash(rel)+"/x") {
 					return filepath.SkipDir
 				}
 				return nil
@@ -171,11 +186,78 @@ func DiscoverFiles(repoRoot string, maxFiles int) ([]string, bool, error) {
 }
 
 func shouldSkipRelPath(rel string) bool {
-	parts := strings.Split(rel, "/")
-	for _, p := range parts[:len(parts)-1] {
+	parts := strings.Split(filepath.ToSlash(rel), "/")
+	for i, p := range parts[:len(parts)-1] {
 		if skipDirs[p] {
 			return true
 		}
+		if p == "bin" && (i == 0 || buildParentDirs[parts[i-1]]) {
+			return true
+		}
+	}
+	return false
+}
+
+// IsTestFile reports whether relPath matches common test file or test directory conventions.
+func IsTestFile(relPath string) bool {
+	norm := filepath.ToSlash(relPath)
+	base := filepath.Base(norm)
+	lowerBase := strings.ToLower(base)
+
+	parts := strings.Split(norm, "/")
+	for _, p := range parts[:len(parts)-1] {
+		switch strings.ToLower(p) {
+		case "__tests__", "tests", "test":
+			return true
+		}
+	}
+
+	if strings.HasSuffix(lowerBase, "_test.go") {
+		return true
+	}
+	if strings.Contains(lowerBase, ".test.") || strings.Contains(lowerBase, ".spec.") {
+		return true
+	}
+	if strings.HasSuffix(lowerBase, ".py") && (strings.HasPrefix(lowerBase, "test_") || strings.HasSuffix(lowerBase, "_test.py")) {
+		return true
+	}
+	if strings.HasSuffix(base, "Test.java") || strings.HasSuffix(base, "Tests.java") ||
+		strings.HasSuffix(base, "Test.cs") || strings.HasSuffix(base, "Tests.cs") {
+		return true
+	}
+	for _, suf := range []string{"_test.c", "_test.cc", "_test.cpp", "_test.cxx"} {
+		if strings.HasSuffix(lowerBase, suf) {
+			return true
+		}
+	}
+	return false
+}
+
+func isKeyDoc(relPath string) bool {
+	norm := filepath.ToSlash(relPath)
+	lower := strings.ToLower(norm)
+	base := strings.ToLower(filepath.Base(norm))
+
+	if strings.HasPrefix(base, "readme") || strings.HasPrefix(base, "architecture") || strings.HasPrefix(base, "design") {
+		ext := filepath.Ext(base)
+		if ext == "" || ext == ".md" || ext == ".markdown" || ext == ".txt" || ext == ".rst" || ext == ".adoc" {
+			return true
+		}
+	}
+	if strings.HasPrefix(lower, "docs/adr/") || strings.Contains(lower, "/docs/adr/") {
+		return true
+	}
+	if strings.HasSuffix(base, ".proto") || strings.HasSuffix(base, ".graphql") ||
+		strings.HasSuffix(base, ".gql") || base == "schema.prisma" {
+		return true
+	}
+	if (strings.HasPrefix(base, "openapi") || strings.HasPrefix(base, "swagger")) &&
+		(strings.HasSuffix(base, ".yaml") || strings.HasSuffix(base, ".yml") || strings.HasSuffix(base, ".json")) {
+		return true
+	}
+	if (strings.HasPrefix(lower, "migrations/") || strings.Contains(lower, "/migrations/")) &&
+		strings.HasSuffix(base, ".sql") {
+		return true
 	}
 	return false
 }
@@ -225,6 +307,13 @@ func BuildTreeStats(files []FileInfo, truncated bool) TreeStats {
 
 	for _, f := range files {
 		stats.TotalLOC += f.LOC
+		if f.IsTest || IsTestFile(f.RelPath) {
+			stats.TestFiles++
+			stats.TestLOC += f.LOC
+		} else {
+			stats.ProdFiles++
+			stats.ProdLOC += f.LOC
+		}
 		ls := stats.Languages[f.Lang]
 		ls.Files++
 		ls.LOC += f.LOC
@@ -253,6 +342,9 @@ func BuildTreeStats(files []FileInfo, truncated bool) TreeStats {
 				Path:   f.RelPath,
 				Reason: reason,
 			})
+		}
+		if isKeyDoc(f.RelPath) {
+			stats.KeyDocs = append(stats.KeyDocs, f.RelPath)
 		}
 	}
 
@@ -297,6 +389,12 @@ func BuildTreeStats(files []FileInfo, truncated bool) TreeStats {
 	if len(stats.EntrypointCandidates) > 40 {
 		stats.EntrypointCandidates = stats.EntrypointCandidates[:40]
 	}
+	if len(stats.KeyDocs) > 0 {
+		sort.Strings(stats.KeyDocs)
+		if len(stats.KeyDocs) > 30 {
+			stats.KeyDocs = stats.KeyDocs[:30]
+		}
+	}
 	return stats
 }
 
@@ -319,6 +417,9 @@ func detectEntrypointReason(rel string) string {
 	}
 	if strings.HasPrefix(lower, "cmd/") && strings.HasSuffix(base, ".go") {
 		return "go_cmd_entrypoint"
+	}
+	if (strings.HasPrefix(lower, "src/bin/") || strings.Contains(lower, "/src/bin/")) && strings.HasSuffix(base, ".rs") {
+		return "rust_bin_entrypoint"
 	}
 	return ""
 }

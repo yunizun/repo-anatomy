@@ -22,6 +22,7 @@ import (
 type Symbol struct {
 	Name      string `json:"name"`
 	Kind      string `json:"kind"`
+	Signature string `json:"signature,omitempty"`
 	StartLine int    `json:"start_line"`
 	EndLine   int    `json:"end_line"`
 }
@@ -31,6 +32,7 @@ type FileAnalysis struct {
 	Path    string   `json:"path"`
 	Lang    string   `json:"lang"`
 	LOC     int      `json:"loc"`
+	IsTest  bool     `json:"is_test,omitempty"`
 	Imports []string `json:"imports,omitempty"`
 	Symbols []Symbol `json:"symbols,omitempty"`
 }
@@ -106,9 +108,10 @@ func ParseFileAST(parser *tree_sitter.Parser, relPath, lang string, loc int, src
 	defer tree.Close()
 
 	fa := FileAnalysis{
-		Path: relPath,
-		Lang: lang,
-		LOC:  loc,
+		Path:   relPath,
+		Lang:   lang,
+		LOC:    loc,
+		IsTest: IsTestFile(relPath),
 	}
 	root := tree.RootNode()
 	if root == nil {
@@ -131,6 +134,7 @@ func ParseFileAST(parser *tree_sitter.Parser, relPath, lang string, loc int, src
 		fa.Symbols = append(fa.Symbols, Symbol{
 			Name:      name,
 			Kind:      kind,
+			Signature: extractSignature(n, lang, src),
 			StartLine: int(n.StartPosition().Row) + 1,
 			EndLine:   int(n.EndPosition().Row) + 1,
 		})
@@ -236,6 +240,24 @@ func ParseFileAST(parser *tree_sitter.Parser, relPath, lang string, loc int, src
 				if fn := fieldText(n, "function", src); fn == "require" {
 					if args := n.ChildByFieldName("arguments"); args != nil && args.NamedChildCount() > 0 {
 						addImport(args.NamedChild(0).Utf8Text(src))
+					}
+				}
+			case "lexical_declaration", "variable_declaration":
+				if container == "" && depth <= 2 {
+					for i := uint(0); i < n.NamedChildCount(); i++ {
+						ch := n.NamedChild(i)
+						if ch.Kind() != "variable_declarator" {
+							continue
+						}
+						val := ch.ChildByFieldName("value")
+						if val == nil {
+							continue
+						}
+						if val.Kind() == "arrow_function" || val.Kind() == "function_expression" {
+							if name := fieldText(ch, "name", src); name != "" {
+								addSymbol(name, "function", ch)
+							}
+						}
 					}
 				}
 			case "function_declaration":
@@ -440,6 +462,45 @@ func extractGoReceiver(n *tree_sitter.Node, src []byte) string {
 	return strings.TrimLeft(parts[len(parts)-1], "*")
 }
 
+func extractSignature(n *tree_sitter.Node, lang string, src []byte) string {
+	if n == nil {
+		return ""
+	}
+	var header string
+	body := n.ChildByFieldName("body")
+	if body == nil && n.Kind() == "variable_declarator" {
+		if val := n.ChildByFieldName("value"); val != nil {
+			body = val.ChildByFieldName("body")
+		}
+	}
+	if body != nil && body.StartByte() > n.StartByte() && body.StartByte() <= uint(len(src)) {
+		header = string(src[n.StartByte():body.StartByte()])
+	} else {
+		raw := n.Utf8Text(src)
+		if idx := strings.IndexByte(raw, '\n'); idx >= 0 {
+			raw = raw[:idx]
+		}
+		if idx := strings.IndexByte(raw, '{'); idx >= 0 {
+			raw = raw[:idx]
+		}
+		if idx := strings.Index(raw, "=>"); idx >= 0 {
+			raw = raw[:idx]
+		}
+		header = raw
+	}
+	header = strings.Join(strings.Fields(header), " ")
+	header = strings.TrimSpace(strings.TrimSuffix(header, "{"))
+	header = strings.TrimSpace(strings.TrimSuffix(header, "=>"))
+	if lang == "python" {
+		header = strings.TrimSpace(strings.TrimSuffix(header, ":"))
+	}
+	runes := []rune(header)
+	if len(runes) > 120 {
+		header = strings.TrimSpace(string(runes[:120]))
+	}
+	return header
+}
+
 func extractCDeclaratorName(n *tree_sitter.Node, src []byte) string {
 	if n == nil {
 		return ""
@@ -454,21 +515,33 @@ func extractCDeclaratorName(n *tree_sitter.Node, src []byte) string {
 	return ""
 }
 
+type goModuleInfo struct {
+	prefix string
+	dir    string
+}
+
 // BuildDepGraph resolves internal file/module edges and computes hub rankings.
 func BuildDepGraph(analyses []FileAnalysis, manifests ManifestReport) ([]DepEdge, []HubFile) {
 	// Index repo files by normalized path, path without extension, directory, Go module prefix, and namespace/package suffixes.
 	fileSet := make(map[string]bool, len(analyses))
 	locMap := make(map[string]int, len(analyses))
+	dirLOC := make(map[string]int)
 	dirFiles := make(map[string][]string)
 	noExtMap := make(map[string]string)
 	dirBySuffix := make(map[string]string)
 
+	hasProd := false
 	for _, fa := range analyses {
+		isTest := fa.IsTest || IsTestFile(fa.Path)
 		fileSet[fa.Path] = true
 		locMap[fa.Path] = fa.LOC
 		dir := filepath.ToSlash(filepath.Dir(fa.Path))
 		dirFiles[dir] = append(dirFiles[dir], fa.Path)
 		dirBySuffix[strings.ToLower(dir)] = dir + "/"
+		if !isTest {
+			hasProd = true
+			dirLOC[dir+"/"] += fa.LOC
+		}
 		ext := filepath.Ext(fa.Path)
 		if ext != "" {
 			noExt := strings.TrimSuffix(fa.Path, ext)
@@ -476,13 +549,22 @@ func BuildDepGraph(analyses []FileAnalysis, manifests ManifestReport) ([]DepEdge
 		}
 	}
 
-	goModule := ""
+	var goModules []goModuleInfo
 	for _, m := range manifests.Manifests {
 		if m.Ecosystem == "go" && m.PackageName != "" {
-			goModule = m.PackageName
-			break
+			dir := filepath.ToSlash(filepath.Dir(m.Path))
+			if dir == "" {
+				dir = "."
+			}
+			goModules = append(goModules, goModuleInfo{prefix: m.PackageName, dir: dir})
 		}
 	}
+	sort.Slice(goModules, func(i, j int) bool {
+		if len(goModules[i].prefix) != len(goModules[j].prefix) {
+			return len(goModules[i].prefix) > len(goModules[j].prefix)
+		}
+		return goModules[i].prefix < goModules[j].prefix
+	})
 
 	edgeSeen := make(map[string]bool)
 	var edges []DepEdge
@@ -504,9 +586,12 @@ func BuildDepGraph(analyses []FileAnalysis, manifests ManifestReport) ([]DepEdge
 	}
 
 	for _, fa := range analyses {
+		if hasProd && (fa.IsTest || IsTestFile(fa.Path)) {
+			continue
+		}
 		fromDir := filepath.ToSlash(filepath.Dir(fa.Path))
 		for _, imp := range fa.Imports {
-			target := resolveInternalTarget(fa.Lang, fromDir, imp, goModule, fileSet, noExtMap, dirFiles, dirBySuffix)
+			target := resolveInternalTarget(fa.Lang, fromDir, imp, goModules, fileSet, noExtMap, dirFiles, dirBySuffix)
 			if target != "" {
 				addEdge(fa.Path, target)
 			}
@@ -529,11 +614,15 @@ func BuildDepGraph(analyses []FileAnalysis, manifests ManifestReport) ([]DepEdge
 	}
 	hubs := make([]HubFile, 0, len(hubSet))
 	for p := range hubSet {
+		loc := locMap[p]
+		if loc == 0 {
+			loc = dirLOC[p]
+		}
 		hubs = append(hubs, HubFile{
 			Path:   p,
 			FanIn:  fanIn[p],
 			FanOut: fanOut[p],
-			LOC:    locMap[p],
+			LOC:    loc,
 		})
 	}
 	sort.Slice(hubs, func(i, j int) bool {
@@ -551,7 +640,8 @@ func BuildDepGraph(analyses []FileAnalysis, manifests ManifestReport) ([]DepEdge
 }
 
 func resolveInternalTarget(
-	lang, fromDir, imp, goModule string,
+	lang, fromDir, imp string,
+	goModules []goModuleInfo,
 	fileSet map[string]bool,
 	noExtMap map[string]string,
 	dirFiles map[string][]string,
@@ -559,10 +649,32 @@ func resolveInternalTarget(
 ) string {
 	switch lang {
 	case "go":
-		if goModule != "" && strings.HasPrefix(imp, goModule+"/") {
-			subDir := strings.TrimPrefix(imp, goModule+"/")
-			if _, ok := dirFiles[subDir]; ok {
-				return subDir + "/"
+		for _, gm := range goModules {
+			var relSub string
+			if imp == gm.prefix {
+				relSub = ""
+			} else if strings.HasPrefix(imp, gm.prefix+"/") {
+				relSub = strings.TrimPrefix(imp, gm.prefix+"/")
+			} else {
+				continue
+			}
+			var targetDir string
+			if gm.dir == "." {
+				targetDir = relSub
+			} else if relSub == "" {
+				targetDir = gm.dir
+			} else {
+				targetDir = gm.dir + "/" + relSub
+			}
+			if targetDir != "" {
+				if _, ok := dirFiles[targetDir]; ok {
+					return targetDir + "/"
+				}
+			}
+			if relSub != "" {
+				if _, ok := dirFiles[relSub]; ok {
+					return relSub + "/"
+				}
 			}
 		}
 	case "csharp":
@@ -619,17 +731,32 @@ func resolveInternalTarget(
 			}
 		}
 	case "python":
-		cleaned := strings.TrimLeft(imp, ".")
-		slashes := strings.ReplaceAll(cleaned, ".", "/")
 		if strings.HasPrefix(imp, ".") {
-			cand := filepath.ToSlash(filepath.Clean(filepath.Join(fromDir, slashes)))
-			if f, ok := noExtMap[cand]; ok {
-				return f
+			dots := 0
+			for dots < len(imp) && imp[dots] == '.' {
+				dots++
 			}
-			if fileSet[cand+"/__init__.py"] {
-				return cand + "/__init__.py"
+			baseDir := fromDir
+			for i := 1; i < dots; i++ {
+				baseDir = filepath.ToSlash(filepath.Dir(baseDir))
+			}
+			cleaned := imp[dots:]
+			slashes := strings.ReplaceAll(cleaned, ".", "/")
+			cand := filepath.ToSlash(filepath.Clean(filepath.Join(baseDir, slashes)))
+			if slashes != "" {
+				if f, ok := noExtMap[cand]; ok {
+					return f
+				}
+			}
+			initPath := "__init__.py"
+			if cand != "." && cand != "" {
+				initPath = cand + "/__init__.py"
+			}
+			if fileSet[initPath] {
+				return initPath
 			}
 		} else {
+			slashes := strings.ReplaceAll(imp, ".", "/")
 			if f, ok := noExtMap[slashes]; ok {
 				return f
 			}
@@ -638,6 +765,9 @@ func resolveInternalTarget(
 			}
 			if f, ok := noExtMap["src/"+slashes]; ok {
 				return f
+			}
+			if fileSet["src/"+slashes+"/__init__.py"] {
+				return "src/" + slashes + "/__init__.py"
 			}
 		}
 	case "rust":

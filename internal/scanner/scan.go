@@ -118,15 +118,18 @@ func RunScan(opts ScanOptions) (ScanSummary, error) {
 			for rel := range jobs {
 				full := filepath.Join(absRepo, filepath.FromSlash(rel))
 				lang := DetectLang(rel)
+				isTest := IsTestFile(rel)
 				loc, size, data := CountLinesAndSize(full, opts.MaxFileBytes)
 				localFiles = append(localFiles, FileInfo{
 					RelPath:  rel,
 					Lang:     lang,
 					LOC:      loc,
 					SizeByte: size,
+					IsTest:   isTest,
 				})
 				if len(data) > 0 {
 					if fa, ok := ParseFileAST(parser, rel, lang, loc, data); ok {
+						fa.IsTest = isTest
 						localAnalyses = append(localAnalyses, fa)
 					}
 				}
@@ -149,19 +152,27 @@ func RunScan(opts ScanOptions) (ScanSummary, error) {
 	edges, hubs := BuildDepGraph(analyses, manifests)
 	libUsage := MapLibraryUsage(absRepo, manifests, analyses)
 
-	// Cap serialized per-file symbol entries on giant repos while keeping hubs and largest files.
+	// Cap serialized per-file symbol entries on giant repos while keeping prod files, hubs, and largest files.
 	serializedFiles := analyses
 	if len(serializedFiles) > 800 {
+		serializedFiles = make([]FileAnalysis, len(analyses))
+		copy(serializedFiles, analyses)
 		hubSet := make(map[string]bool, len(hubs))
 		for _, h := range hubs {
 			hubSet[h.Path] = true
 		}
 		sort.Slice(serializedFiles, func(i, j int) bool {
+			if serializedFiles[i].IsTest != serializedFiles[j].IsTest {
+				return !serializedFiles[i].IsTest
+			}
 			hi, hj := hubSet[serializedFiles[i].Path], hubSet[serializedFiles[j].Path]
 			if hi != hj {
 				return hi
 			}
-			return serializedFiles[i].LOC > serializedFiles[j].LOC
+			if serializedFiles[i].LOC != serializedFiles[j].LOC {
+				return serializedFiles[i].LOC > serializedFiles[j].LOC
+			}
+			return serializedFiles[i].Path < serializedFiles[j].Path
 		})
 		serializedFiles = serializedFiles[:800]
 		sort.Slice(serializedFiles, func(i, j int) bool { return serializedFiles[i].Path < serializedFiles[j].Path })

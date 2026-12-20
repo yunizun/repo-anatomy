@@ -62,7 +62,13 @@ func MapLibraryUsage(repoRoot string, manifests ManifestReport, analyses []FileA
 		for f := range fileSet {
 			files = append(files, f)
 		}
-		sort.Strings(files)
+		sort.Slice(files, func(i, j int) bool {
+			ti, tj := IsTestFile(files[i]), IsTestFile(files[j])
+			if ti != tj {
+				return !ti
+			}
+			return files[i] < files[j]
+		})
 
 		entry := LibUsageEntry{
 			Dependency:     dep,
@@ -136,11 +142,27 @@ func matchesImport(dep, impLower string) bool {
 	return false
 }
 
+func isGoMajorVersionSeg(s string) bool {
+	if len(s) < 2 || s[0] != 'v' {
+		return false
+	}
+	for i := 1; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
 func depSearchToken(dep string) string {
-	// Use the full dep if scoped/dotted, or last path segment for Go module paths.
+	// Use the full dep if scoped/dotted, or last non-version path segment for Go module paths.
 	if strings.Contains(dep, "/") && !strings.HasPrefix(dep, "@") {
 		parts := strings.Split(dep, "/")
-		return parts[len(parts)-1]
+		last := parts[len(parts)-1]
+		if len(parts) >= 2 && isGoMajorVersionSeg(last) {
+			return parts[len(parts)-2]
+		}
+		return last
 	}
 	if idx := strings.IndexByte(dep, ':'); idx >= 0 && idx+1 < len(dep) {
 		return dep[idx+1:]
@@ -156,15 +178,19 @@ func findRgSamples(rgPath, repoRoot, token string, maxSamples int) []LibUsageSam
 		"--glob", "!go.sum",
 		"--glob", "!*.md",
 		"--glob", "!.git/**",
+		"--glob", "!*_test.*",
+		"--glob", "!*.test.*",
+		"--glob", "!*.spec.*",
 		token, ".")
 	cmd.Dir = repoRoot
 	out, err := cmd.Output()
 	if err != nil && len(out) == 0 {
 		return nil
 	}
+	collectCap := maxSamples * 4
 	var samples []LibUsageSample
 	for _, line := range strings.Split(strings.ReplaceAll(string(out), "\r\n", "\n"), "\n") {
-		if len(samples) >= maxSamples {
+		if len(samples) >= collectCap {
 			break
 		}
 		if line == "" {
@@ -194,6 +220,16 @@ func findRgSamples(rgPath, repoRoot, token string, maxSamples int) []LibUsageSam
 			Line:    ln,
 			Snippet: snippet,
 		})
+	}
+	sort.SliceStable(samples, func(i, j int) bool {
+		ti, tj := IsTestFile(samples[i].Path), IsTestFile(samples[j].Path)
+		if ti != tj {
+			return !ti
+		}
+		return false
+	})
+	if len(samples) > maxSamples {
+		samples = samples[:maxSamples]
 	}
 	return samples
 }

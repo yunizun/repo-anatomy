@@ -25,11 +25,12 @@ type CoChangePair struct {
 
 // ArchCommit summarizes a high-impact commit for design-history clues.
 type ArchCommit struct {
-	SHA          string `json:"sha"`
-	Date         string `json:"date"`
-	Subject      string `json:"subject"`
-	FilesChanged int    `json:"files_changed"`
-	LinesChanged int    `json:"lines_changed"`
+	SHA          string   `json:"sha"`
+	Date         string   `json:"date"`
+	Subject      string   `json:"subject"`
+	FilesChanged int      `json:"files_changed"`
+	LinesChanged int      `json:"lines_changed"`
+	TopPaths     []string `json:"top_paths,omitempty"`
 }
 
 // GitSignals is written to analysis/00_static/git_signals.json.
@@ -97,12 +98,23 @@ func ExtractGitSignals(repoRoot string, maxCommits int) GitSignals {
 			return
 		}
 		sig.AnalyzedCommits++
+		var topPaths []string
+		for _, f := range cur.files {
+			if !IsTestFile(f) {
+				topPaths = append(topPaths, f)
+			}
+		}
+		sort.Strings(topPaths)
+		if len(topPaths) > 6 {
+			topPaths = topPaths[:6]
+		}
 		commits = append(commits, ArchCommit{
 			SHA:          cur.sha,
 			Date:         cur.date,
 			Subject:      cur.subject,
 			FilesChanged: len(cur.files),
 			LinesChanged: cur.lines,
+			TopPaths:     topPaths,
 		})
 		// Skip giant bulk-formatting commits (>25 files) so co-change signal stays meaningful.
 		if len(cur.files) >= 2 && len(cur.files) <= 25 {
@@ -189,10 +201,18 @@ func ExtractGitSignals(repoRoot string, maxCommits int) GitSignals {
 	sig.CoChangePairs = pairs
 
 	sort.Slice(commits, func(i, j int) bool {
+		bulkI := commits[i].FilesChanged > 40
+		bulkJ := commits[j].FilesChanged > 40
+		if bulkI != bulkJ {
+			return !bulkI
+		}
 		if commits[i].FilesChanged != commits[j].FilesChanged {
 			return commits[i].FilesChanged > commits[j].FilesChanged
 		}
-		return commits[i].LinesChanged > commits[j].LinesChanged
+		if commits[i].LinesChanged != commits[j].LinesChanged {
+			return commits[i].LinesChanged > commits[j].LinesChanged
+		}
+		return commits[i].SHA < commits[j].SHA
 	})
 	if len(commits) > 20 {
 		commits = commits[:20]

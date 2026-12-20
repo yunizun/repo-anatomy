@@ -338,7 +338,7 @@ func parsePomXML(full, rel string) *ManifestInfo {
 	return m
 }
 
-var reGradleDep = regexp.MustCompile(`(?:implementation|api|compileOnly|runtimeOnly|testImplementation)\s*\(?\s*["']([^"']+)["']`)
+var reGradleDep = regexp.MustCompile(`\b((?:androidTest|test)(?:Implementation|Api|CompileOnly|RuntimeOnly)|implementation|api|compileOnly|runtimeOnly)\s*\(?\s*["']([^"']+)["']`)
 
 func parseGradle(full, rel string) *ManifestInfo {
 	data, err := os.ReadFile(full)
@@ -347,7 +347,11 @@ func parseGradle(full, rel string) *ManifestInfo {
 	}
 	m := &ManifestInfo{Path: rel, Ecosystem: "gradle"}
 	for _, match := range reGradleDep.FindAllStringSubmatch(string(data), -1) {
-		m.Dependencies = append(m.Dependencies, Dependency{Name: match[1]})
+		cfg := match[1]
+		m.Dependencies = append(m.Dependencies, Dependency{
+			Name: match[2],
+			Dev:  strings.Contains(strings.ToLower(cfg), "test"),
+		})
 	}
 	return m
 }
