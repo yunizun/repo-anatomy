@@ -282,3 +282,52 @@ func TestRenderBook_LanguageProfileAndTemplateSanity(t *testing.T) {
 		t.Errorf("expected single-pass regex tokenizer loop in template.html")
 	}
 }
+
+func TestRenderBook_LiteralPlaceholderTokensInContentNotExpanded(t *testing.T) {
+	tmp := t.TempDir()
+	repo := filepath.Join(tmp, "repo")
+	guideDir := filepath.Join(tmp, "guide")
+	chaptersDir := filepath.Join(guideDir, "chapters")
+
+	if err := os.MkdirAll(filepath.Join(repo, "book"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(chaptersDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	tmplSrc := `<script id="toc-data">__TOC_JSON__</script>` + "\n" + `<script id="files-data">__FILES_JSON__</script>` + "\n"
+	if err := os.WriteFile(filepath.Join(repo, "book/template.html"), []byte(tmplSrc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	chap := "# 1. Placeholders\n\nSee `book/template.html:1-2` for `__TOC_JSON__`, `__META_JSON__`, `__FILES_JSON__`, and `__CHAPTERS_HTML__`.\n"
+	if err := os.WriteFile(filepath.Join(chaptersDir, "01_placeholders.md"), []byte(chap), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	summary, err := RenderBook(RenderOptions{
+		RepoPath: repo,
+		GuideDir: guideDir,
+	})
+	if err != nil {
+		t.Fatalf("RenderBook failed: %v", err)
+	}
+	outBytes, err := os.ReadFile(summary.OutputPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(outBytes)
+
+	for _, lit := range []string{`<code>__TOC_JSON__</code>`, `<code>__META_JSON__</code>`, `<code>__FILES_JSON__</code>`, `<code>__CHAPTERS_HTML__</code>`} {
+		if !strings.Contains(out, lit) {
+			t.Errorf("expected literal placeholder %s to remain unexpanded in chapter prose", lit)
+		}
+	}
+	if strings.Contains(out, `<script id="toc-data" type="application/json">__TOC_JSON__</script>`) {
+		t.Errorf("expected actual template __TOC_JSON__ slot to be replaced")
+	}
+	if !strings.Contains(out, `"book/template.html"`) {
+		t.Errorf("expected book/template.html to be embedded in files JSON")
+	}
+}

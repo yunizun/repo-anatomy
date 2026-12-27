@@ -312,16 +312,19 @@ func RenderBook(opts RenderOptions) (RenderSummary, error) {
 	}
 
 	title := fmt.Sprintf("RepoAnatomy — %s", meta.RepoSlug)
-	outHTML := bookTemplateHTML
-	outHTML = strings.ReplaceAll(outHTML, "__HTML_LANG__", html.EscapeString(htmlLang))
-	outHTML = strings.ReplaceAll(outHTML, "__BOOK_TITLE__", html.EscapeString(title))
-	outHTML = strings.ReplaceAll(outHTML, "__REPO_SLUG__", html.EscapeString(meta.RepoSlug))
-	outHTML = strings.ReplaceAll(outHTML, "__COMMIT_SHORT__", html.EscapeString(meta.CommitShort))
-	outHTML = strings.ReplaceAll(outHTML, "__PROFILE_ID__", html.EscapeString(prof.ProfileID))
-	outHTML = strings.ReplaceAll(outHTML, "__CHAPTERS_HTML__", chaptersHTML.String())
-	outHTML = strings.ReplaceAll(outHTML, "__TOC_JSON__", escapeScriptJSON(tocJSON))
-	outHTML = strings.ReplaceAll(outHTML, "__META_JSON__", escapeScriptJSON(metaJSON))
-	outHTML = strings.ReplaceAll(outHTML, "__FILES_JSON__", escapeScriptJSON(filesJSON))
+	// Single-pass replacement prevents placeholder literals inside chapters or embedded files from being re-expanded.
+	replacer := strings.NewReplacer(
+		"__HTML_LANG__", html.EscapeString(htmlLang),
+		"__BOOK_TITLE__", html.EscapeString(title),
+		"__REPO_SLUG__", html.EscapeString(meta.RepoSlug),
+		"__COMMIT_SHORT__", html.EscapeString(meta.CommitShort),
+		"__PROFILE_ID__", html.EscapeString(prof.ProfileID),
+		"__CHAPTERS_HTML__", chaptersHTML.String(),
+		"__TOC_JSON__", escapeScriptJSON(tocJSON),
+		"__META_JSON__", escapeScriptJSON(metaJSON),
+		"__FILES_JSON__", escapeScriptJSON(filesJSON),
+	)
+	outHTML := replacer.Replace(bookTemplateHTML)
 
 	if err := os.WriteFile(outPath, []byte(outHTML), 0o644); err != nil {
 		return RenderSummary{}, fmt.Errorf("write %s: %w", outPath, err)
