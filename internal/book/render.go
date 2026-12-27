@@ -250,7 +250,7 @@ func RenderBook(opts RenderOptions) (RenderSummary, error) {
 			label := compactCiteLabel(relPath, labelRanges)
 			fullRef := fmt.Sprintf("%s:%s", relPath, labelRanges)
 			return fmt.Sprintf(
-				`<button type="button" class="cite-pill" data-file="%s" data-start="%d" data-end="%d" data-ranges="%s" title="%s"><span class="cite-dot"></span>%s</button>`,
+				`<button type="button" class="cite-pill" data-file="%s" data-start="%d" data-end="%d" data-ranges="%s" title="%s">%s</button>`,
 				html.EscapeString(relPath),
 				first.Start,
 				first.End,
@@ -411,20 +411,21 @@ func compactCiteLabel(rel, rangeText string) string {
 	return fmt.Sprintf("%s:%s", shortPath, rangeText)
 }
 
-func calloutMeta(kind string) (icon, label string) {
+func calloutMeta(kind string) (iconSVG, label string) {
+	const attrs = `width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`
 	switch kind {
 	case "note":
-		return "ℹ", "Note"
+		return `<svg ` + attrs + `><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>`, "Note"
 	case "tip":
-		return "✦", "Tip"
+		return `<svg ` + attrs + `><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>`, "Tip"
 	case "important":
-		return "!", "Important"
+		return `<svg ` + attrs + `><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>`, "Important"
 	case "warning":
-		return "▲", "Warning"
+		return `<svg ` + attrs + `><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`, "Warning"
 	case "caution":
-		return "✕", "Caution"
+		return `<svg ` + attrs + `><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`, "Caution"
 	default:
-		return "ℹ", strings.ToUpper(kind)
+		return `<svg ` + attrs + `><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>`, strings.ToUpper(kind)
 	}
 }
 

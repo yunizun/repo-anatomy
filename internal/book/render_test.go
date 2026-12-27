@@ -191,8 +191,8 @@ func TestRenderBook_CalloutsAndEvidenceStrips(t *testing.T) {
 	}
 	out := string(outBytes)
 
-	if !strings.Contains(out, `<div class="callout callout-warning">`) {
-		t.Errorf("expected callout-warning div")
+	if !strings.Contains(out, `<div class="callout callout-warning">`) || !strings.Contains(out, `<svg width="14" height="14"`) {
+		t.Errorf("expected callout-warning div with inline SVG icon")
 	}
 	if !strings.Contains(out, `<div class="callout callout-note">`) {
 		t.Errorf("expected callout-note div")
@@ -258,8 +258,8 @@ func TestRenderBook_LanguageProfileAndTemplateSanity(t *testing.T) {
 	}
 	out := string(outBytes)
 
-	if !strings.Contains(out, `<html lang="en" data-theme="dark">`) {
-		t.Errorf("expected <html lang=\"en\" data-theme=\"dark\">")
+	if !strings.Contains(out, `<html lang="en" data-theme="light">`) {
+		t.Errorf("expected <html lang=\"en\" data-theme=\"light\">")
 	}
 	if !strings.Contains(out, `"Tree-sitter CST"`) || !strings.Contains(out, `"calibrated_level":"concept"`) {
 		t.Errorf("expected profile topics serialized into meta-data JSON")
