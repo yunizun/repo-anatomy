@@ -7,7 +7,7 @@ citation verification gate:
   2. Execution Tracers -> analysis/03_traces/<scenario-id>.md (+ .meta.json)
   3. Domain & Library Researchers -> profiles/<profile-id>/03_prereqs/<topic-id>.md (+ .meta.json)
 
-Supports `prereqs_only=True` for /repo-anatomy-reedit (skips modules & traces).
+Supports `prereqs_only=True` for /repo-anatomy-update (skips modules & traces).
 """
 
 import json

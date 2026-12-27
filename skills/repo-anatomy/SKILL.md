@@ -112,4 +112,4 @@ Report concisely to the user with clickable `file://` links:
 - Book blueprint: `<run_dir>/profiles/<profile_id>/04_blueprint.json`
 - Audit log: `<run_dir>/profiles/<profile_id>/05_audit_log.json`
 - Verification metrics: valid/total `file:line` citations, broken markdown count, `lint-guide` errors/warnings, grounded fidelity & blind audit pass/fail status, rounds run, copy-edit polish pass, and any unresolved warnings.
-- Mention that `/repo-anatomy-reedit` can regenerate the guide for a different reader profile without re-dissecting the codebase.
+- Mention that `/repo-anatomy-update` (or normal chat such as "한국어로 바꿔줘", "영어로 바꿔줘", "초보자 수준으로 다시 써줘", "3장 보완해줘") can update, translate, edit, or re-render the guide while reusing the existing code dissection.

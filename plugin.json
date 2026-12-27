@@ -8,6 +8,6 @@
   "suggestedPrompts": [
     "Run /repo-anatomy on this repository to build a tailored deep-dive guide",
     "Analyze /path/to/repo with RepoAnatomy starting from a zero-knowledge baseline",
-    "Re-edit an existing RepoAnatomy guide for a different reader profile with /repo-anatomy-reedit"
+    "Update, translate, or re-calibrate an existing RepoAnatomy guide with /repo-anatomy-update"
   ]
 }
