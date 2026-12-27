@@ -38,40 +38,18 @@ jobs:
             goarch: amd64
             ext: ""
             archive: tar.gz
-            run_tests: true
-            cgo_flags: ""
           - target: linux-arm64
             os: ubuntu-24.04-arm
             goos: linux
             goarch: arm64
             ext: ""
             archive: tar.gz
-            run_tests: true
-            cgo_flags: ""
-          - target: darwin-arm64
-            os: macos-15
-            goos: darwin
-            goarch: arm64
-            ext: ""
-            archive: tar.gz
-            run_tests: true
-            cgo_flags: ""
-          - target: darwin-amd64
-            os: macos-15
-            goos: darwin
-            goarch: amd64
-            ext: ""
-            archive: tar.gz
-            run_tests: false
-            cgo_flags: "-arch x86_64"
           - target: windows-amd64
             os: windows-latest
             goos: windows
             goarch: amd64
             ext: ".exe"
             archive: zip
-            run_tests: true
-            cgo_flags: ""
 
     steps:
       - name: Validate release version
@@ -92,7 +70,6 @@ jobs:
           cache: true
 
       - name: Run Go tests
-        if: matrix.run_tests
         shell: bash
         env:
           CGO_ENABLED: "1"
@@ -108,8 +85,6 @@ jobs:
           CGO_ENABLED: "1"
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
-          CGO_CFLAGS: ${{ matrix.cgo_flags }}
-          CGO_LDFLAGS: ${{ matrix.cgo_flags }}
         run: |
           if ! command -v gcc >/dev/null 2>&1 && [ -d /c/msys64/mingw64/bin ]; then
             export PATH="/c/msys64/mingw64/bin:$PATH"

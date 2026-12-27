@@ -16,12 +16,12 @@
 
 ## Installation
 
-### Prebuilt Release (Linux / macOS / Windows)
+### Prebuilt Release (Linux / Windows)
 
 Download the archive for your platform from [Releases](https://git.yunizun.org/yunizun/repo-anatomy/releases) (or the [GitHub mirror](https://github.com/yunizun/repo-anatomy/releases)) and extract the `repo-anatomy` directory into `~/.gemini/config/plugins/`:
 
 ```bash
-# Linux / macOS
+# Linux
 tar -xzf repo-anatomy-<version>-<os>-<arch>.tar.gz -C ~/.gemini/config/plugins/
 ```
 

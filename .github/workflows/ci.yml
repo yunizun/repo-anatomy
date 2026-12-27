@@ -22,11 +22,6 @@ jobs:
             goos: linux
             goarch: amd64
             ext: ""
-          - name: macOS (arm64)
-            os: macos-15
-            goos: darwin
-            goarch: arm64
-            ext: ""
           - name: Windows (amd64)
             os: windows-latest
             goos: windows
